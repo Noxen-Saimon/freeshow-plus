@@ -7,6 +7,7 @@ import { drawerTabsData, scriptures, scripturesCache, textCache } from "../../st
 import { buildBibleIndex, fastBibleSearch } from "../../utils/searchFast"
 import { getTextSnippet } from "./searchHighlight"
 import { sortByClosestMatch } from "../actions/apiHelper"
+import { bookSearchWithIndonesianFallback } from "../drawer/bible/indonesianBible"
 import { loadJsonBible } from "../drawer/bible/scripture"
 import { getExtension, getMediaType } from "../helpers/media"
 
@@ -56,7 +57,7 @@ export async function getBibleResults(searchValue: string) {
     if (!bibleData) return results
 
     // Reference Search
-    const bookResult = bibleData.bookSearch(searchValue)
+    const bookResult = bookSearchWithIndonesianFallback(bibleData, searchValue)
     if (bookResult && bookResult.book) {
         const Book = await bibleData.getBook(bookResult.book)
         const bookName = Book.name

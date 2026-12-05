@@ -449,6 +449,7 @@ export type Popups =
     | "choose_media_input"
     | "choose_output_input"
     | "choose_output_type"
+    | "choose_project_date"
     | "choose_style"
     | "change_output_values"
     | "output_selector"

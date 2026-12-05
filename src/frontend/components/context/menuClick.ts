@@ -113,6 +113,7 @@ import { history, redo, undo } from "../helpers/history"
 import { getExtension, getFileName, getMediaLayerType, getMediaStyle, getMediaType, removeExtension, splitPath } from "../helpers/media"
 import { defaultOutput, getCurrentStyle, getFirstActiveOutput, isOutputBound, resolveOutputId, setOutput, toggleOutput, toggleOutputs, updateActiveSceneOutputs } from "../helpers/output"
 import { select } from "../helpers/select"
+import { createNewProject } from "../show/project"
 import { bindSlidesToOutput, checkName, formatToFileName, getLayoutRef, openShow, removeTemplatesFromShow, updateShowsList } from "../helpers/show"
 import { changeSingleOutputStyle, sendMidi } from "../helpers/showActions"
 import { _show } from "../helpers/shows"
@@ -934,7 +935,7 @@ const clickActions = {
     newProject: (obj: ObjData) => {
         let parent: string = obj.sel?.data[0]?.id || obj.contextElem?.id || "/"
         if (parent === "projectsArea") parent = "/"
-        history({ id: "UPDATE", newData: { replace: { parent } }, location: { page: "show", id: "project" } })
+        void createNewProject(parent)
     },
     newFolder: (obj: ObjData) => {
         if (obj.contextElem?.classList.contains("#category_media") || obj.sel?.id === "category_media") {

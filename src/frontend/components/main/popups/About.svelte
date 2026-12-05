@@ -30,6 +30,7 @@
 
     <p style="font-size: 0.8em;margin-top: 2px;">
         <span style="opacity: 0.8;">v{$version}</span>
+        <span class="customBadge">Custom ID</span>
         <MaterialButton variant="outlined" style="margin-left: 5px;display: inline-flex;min-height: 0;padding: 0 5px;vertical-align: baseline;" on:click={() => activePopup.set("update_manager")} white>
             <T id="about.check_updates" />
         </MaterialButton>
@@ -122,5 +123,18 @@
     .links :global(a) {
         opacity: 0.9;
         text-decoration: none;
+    }
+
+    .customBadge {
+        display: inline-block;
+        margin-left: 4px;
+        padding: 1px 6px;
+        border-radius: 4px;
+        border: 1px solid var(--secondary);
+        background-color: var(--primary-darker);
+        color: var(--secondary);
+        font-size: 0.85em;
+        font-weight: 600;
+        vertical-align: baseline;
     }
 </style>

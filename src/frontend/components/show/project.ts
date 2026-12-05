@@ -2,10 +2,13 @@ import { get } from "svelte/store"
 import { uid } from "uid"
 import type { Project, ProjectShowRef } from "../../../types/Projects"
 import { similarity } from "../../converters/txt"
-import { activeEdit, activeProject, activeShow, projects, projectView, saved, showRecentlyUsedProjects, shows, showsCache } from "../../stores"
+import { activeEdit, activeProject, activeShow, popupData, projects, projectView, saved, showRecentlyUsedProjects, shows, showsCache, special } from "../../stores"
+import { waitForPopupData } from "../../utils/popup"
 import { generateScriptureShowFromReference } from "../drawer/bible/scripture"
 import { keysToID, sortByTimeNew } from "../helpers/array"
 import { history } from "../helpers/history"
+import { getDefaultProjectName, getProjectName, shouldPromptProjectDateChoice } from "../helpers/projectName"
+import { getNextWeekdayDate } from "../helpers/time"
 
 export function openProject(id: string, openFirstItem: boolean = true) {
     projectView.set(false)
@@ -168,4 +171,29 @@ export function isProjectLinked(project?: Project | null, projectId?: string | n
     }
 
     return false
+}
+
+export async function resolveProjectBaseDate(parentFolder = "/", updater: { default_project_name?: string } = get(special)): Promise<Date | null> {
+    const now = new Date()
+    const template = updater?.default_project_name ?? getDefaultProjectName()
+    if (!shouldPromptProjectDateChoice(template, now)) return now
+
+    const sundayDate = getNextWeekdayDate(now, 0)
+    const todayPreview = getProjectName(parentFolder, updater, now)
+    const sundayPreview = getProjectName(parentFolder, updater, sundayDate)
+
+    popupData.set({ popupTitle: "Buat Project Baru", todayPreview, sundayPreview })
+    const choice = await waitForPopupData("choose_project_date")
+    if (choice === "today") return now
+    if (choice === "sunday") return sundayDate
+    return null
+}
+
+export async function createNewProject(parent = "/"): Promise<boolean> {
+    const baseDate = await resolveProjectBaseDate(parent)
+    if (!baseDate) return false
+
+    const name = getProjectName(parent, get(special), baseDate)
+    history({ id: "UPDATE", newData: { replace: { parent, name } }, location: { page: "show", id: "project" } })
+    return true
 }

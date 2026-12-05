@@ -56,6 +56,7 @@ import { slideItems, stageItems } from "../edit/values/items"
 import { keysToID } from "../helpers/array"
 import { duplicate } from "../helpers/clipboard"
 import { history } from "../helpers/history"
+import { createNewProject } from "../show/project"
 import { addStageItem } from "../stage/stage"
 import { Main } from "./../../../types/IPC/Main"
 import { getMediaResults, showResult } from "./quicksearchData"
@@ -404,11 +405,8 @@ const triggerActions = {
         if (id === "project") {
             projectView.set(true)
             activePage.set("show")
-            history({
-                id: "UPDATE",
-                newData: { replace: { parent: get(folders)[get(projects)[get(activeProject) || ""]?.parent] ? get(projects)[get(activeProject) || ""]?.parent || "/" : "/" } },
-                location: { page: "show", id: "project" }
-            })
+            const parent = get(folders)[get(projects)[get(activeProject) || ""]?.parent] ? get(projects)[get(activeProject) || ""]?.parent || "/" : "/"
+            void createNewProject(parent)
             return
         }
 

@@ -10,8 +10,10 @@ import { clone, removeDuplicates, sortByTime } from "../../helpers/array"
 import { loadShows } from "../../helpers/setShow"
 import { checkName, getLayoutRef } from "../../helpers/show"
 import { _show } from "../../helpers/shows"
-import { getMonthName, getWeekday } from "../../helpers/time"
+import { getMonthName, getWeekday, getWeekNumber } from "../../helpers/time"
 import { isCalendarHidden } from "./calendars"
+
+export { getWeekNumber }
 
 export const MILLISECONDS_IN_A_DAY = 86400000
 
@@ -35,8 +37,7 @@ const getMonthIndex = (month: number) => (month + 1 > 12 ? month + 1 : 0)
 export const getDateString = (date: Date) => {
     const d = ("0" + date.getDate()).slice(-2)
     const m = ("0" + (date.getMonth() + 1)).slice(-2)
-    const y = date.getFullYear().toString().slice(-2)
-    return d + "." + m + "." + y
+    return d + "-" + m + "-" + date.getFullYear()
 }
 
 export function getTime(date: Date) {
@@ -278,25 +279,4 @@ export function getSelectedEvents(selectedDays: number[] = get(activeDays)) {
 
     currentEvents = tempEvents.sort((a, b) => a.date - b.date)
     return currentEvents
-}
-
-// HELPERS
-
-// https://stackoverflow.com/a/6117889
-export function getWeekNumber(d: Date) {
-    d = copyDate(d)
-    d.setDate(getNearestThursday())
-
-    const firstDayInYear = new Date(d.getFullYear(), 0, 1)
-    const daysPassedCurrentYear = (d.getTime() - firstDayInYear.getTime()) / MILLISECONDS_IN_A_DAY + 1
-    const weekNumber = Math.ceil(daysPassedCurrentYear / 7)
-
-    return weekNumber
-
-    // ISO 8601 states that week 1 is the week with the first Thursday of that year
-    function getNearestThursday() {
-        const todaysWeekday = d.getDay() || 7 // change Sunday to 7
-        const nearestThursday = d.getDate() + 4 - todaysWeekday
-        return nearestThursday
-    }
 }

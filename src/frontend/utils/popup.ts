@@ -18,6 +18,7 @@ import ChangeOutputValues from "../components/main/popups/ChangeOutputValues.sve
 import ChooseChord from "../components/main/popups/ChooseChord.svelte"
 import ChooseMediaInput from "../components/main/popups/ChooseMediaInput.svelte"
 import ChooseOutput from "../components/main/popups/ChooseOutput.svelte"
+import ChooseProjectDate from "../components/main/popups/ChooseProjectDate.svelte"
 import ChooseScreen from "../components/main/popups/ChooseScreen.svelte"
 import ChooseStyle from "../components/main/popups/ChooseStyle.svelte"
 import ChurchAppsSyncCategories from "../components/main/popups/ChurchAppsSyncCategories.svelte"
@@ -147,6 +148,7 @@ export const popups: { [key in Popups]: ComponentType } = {
     choose_screen: ChooseScreen,
     choose_output_input: ChooseOutput,
     choose_output_type: OutputSetup,
+    choose_project_date: ChooseProjectDate,
     choose_style: ChooseStyle,
     change_output_values: ChangeOutputValues,
     output_selector: OutputSelector,

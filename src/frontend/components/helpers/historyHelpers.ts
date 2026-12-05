@@ -2,20 +2,21 @@ import { get } from "svelte/store"
 import { uid } from "uid"
 import { REMOTE } from "../../../types/Channels"
 import { ShowObj } from "../../classes/Show"
-import { actions, activeDrawerTab, activeEdit, activeProject, activeRename, activeShow, activeStage, activeTagFilter, audioPlaylists, currentOutputSettings, dictionary, drawerTabsData, editingProjectTemplate, effects, events, focusMode, folders, globalTags, groups, interactions, notFound, openedFolders, overlays, playerVideos, profiles, projects, projectTemplates, projectView, scenes, shows, showsCache, special, stageShows, styles, theme, themes } from "../../stores"
+import { actions, activeDrawerTab, activeEdit, activeProject, activeRename, activeShow, activeStage, activeTagFilter, audioPlaylists, currentOutputSettings, drawerTabsData, editingProjectTemplate, effects, events, focusMode, folders, globalTags, groups, interactions, notFound, openedFolders, overlays, playerVideos, profiles, projects, projectTemplates, projectView, scenes, shows, showsCache, stageShows, styles, theme, themes } from "../../stores"
 import { translateText } from "../../utils/language"
 import { preserveProviderPlaceholders } from "../../utils/providerItemLinks"
 import { updateThemeValues } from "../../utils/updateSettings"
 import { EMPTY_CATEGORY, EMPTY_EFFECT, EMPTY_EVENT, EMPTY_LAYOUT, EMPTY_PLAYER_VIDEO, EMPTY_PROJECT, EMPTY_PROJECT_FOLDER, EMPTY_SCENE, EMPTY_SECTION, EMPTY_SLIDE, EMPTY_STAGE, EMPTY_TAG } from "../../values/empty"
-import { getWeekNumber } from "../drawer/calendar/calendar"
 import { audioFolders, categories, mediaFolders, outputs, overlayCategories, templateCategories, templates } from "./../../stores"
 import { clone, keysToID, sortByName } from "./array"
 import { addToPos } from "./mover"
 import { isOutCleared } from "./output"
+import { getDefaultProjectName, getProjectName, projectReplacers } from "./projectName"
 import { saveTextCache } from "./setShow"
 import { checkName } from "./show"
 import { _show } from "./shows"
-import { addZero, getMonthName, getWeekday } from "./time"
+
+export { getDefaultProjectName, getProjectName, projectReplacers }
 
 const getDefaultCategoryUpdater = (tabId: string) => ({
     empty: { ...EMPTY_CATEGORY, icon: tabId === "shows" ? "song" : null },
@@ -666,94 +667,6 @@ function replaceEmptyValues(object: any, replacer: any) {
     })
 
     return object
-}
-
-function getNextWeekdayDate(currentDate: Date, targetWeekday: number): Date {
-    let daysToAdd = targetWeekday - currentDate.getDay()
-    const result = new Date(currentDate)
-
-    // return today if it's the same day
-    if (daysToAdd === 0) return result
-
-    if (daysToAdd < 0) daysToAdd += 7
-    result.setDate(result.getDate() + daysToAdd)
-    return result
-}
-
-export const projectReplacers = [
-    { id: "DD", title: translateText("calendar.day"), value: (date) => addZero(date.getDate()) },
-    { id: "MM", title: translateText("calendar.month"), value: (date) => addZero(date.getMonth() + 1) },
-    { id: "YY", title: translateText("calendar.year"), value: (date) => date.getFullYear().toString().slice(-2) },
-    { id: "YYYY", title: "Full year", value: (date) => date.getFullYear() },
-    { id: "hh", title: "Hours", value: (date) => date.getHours() },
-    { id: "mm", title: "Minutes", value: (date) => date.getMinutes() },
-    { id: "weeknum", title: "Week number", value: (date) => getWeekNumber(date) },
-    { id: "weekday", title: "Weekday", value: (date) => getWeekday(date.getDay(), get(dictionary), true) },
-    { id: "monthname", title: "Name of month", value: (date) => getMonthName(date.getMonth(), get(dictionary), true) },
-
-    { id: "D0", title: "Next Sunday", value: (date) => addZero(getNextWeekdayDate(date, 0).getDate()) },
-    { id: "D1", title: "Next Monday", value: (date) => addZero(getNextWeekdayDate(date, 1).getDate()) },
-    { id: "D2", title: "Next Tuesday", value: (date) => addZero(getNextWeekdayDate(date, 2).getDate()) },
-    { id: "D3", title: "Next Wednesday", value: (date) => addZero(getNextWeekdayDate(date, 3).getDate()) },
-    { id: "D4", title: "Next Thursday", value: (date) => addZero(getNextWeekdayDate(date, 4).getDate()) },
-    { id: "D5", title: "Next Friday", value: (date) => addZero(getNextWeekdayDate(date, 5).getDate()) },
-    { id: "D6", title: "Next Saturday", value: (date) => addZero(getNextWeekdayDate(date, 6).getDate()) },
-    { id: "D7", title: "Next Sunday", value: (date) => addZero(getNextWeekdayDate(date, 0).getDate()) }
-]
-const DEFAULT_PROJECT_NAME = "{DD}.{MM}.{YY}"
-export function getDefaultProjectName() {
-    try {
-        const locale = navigator.language
-        const formatter = new Intl.DateTimeFormat(locale)
-        const parts = formatter.formatToParts()
-
-        const format = parts.reduce((acc, part) => {
-            switch (part.type) {
-                case "day":
-                    return acc + "{DD}"
-                case "month":
-                    return acc + "{MM}"
-                case "year":
-                    return acc + "{YY}"
-                case "literal":
-                    return acc + part.value
-                default:
-                    return ""
-            }
-        }, "")
-
-        return format || DEFAULT_PROJECT_NAME
-    } catch {
-        return DEFAULT_PROJECT_NAME
-    }
-}
-export function getProjectName(parentFolder: string = "", updater = get(special)) {
-    const defaultName = updater.default_project_name ?? getDefaultProjectName()
-    let date = new Date()
-
-    // use Dnum date if it exists
-    const dNumMatch = defaultName.match(/{D[0-7]}/)
-    const dNum = dNumMatch ? parseInt(dNumMatch[0][2]) : null
-    if (dNum !== null) date = getNextWeekdayDate(date, dNum === 7 ? 0 : dNum)
-
-    const replaceDate = (date: Date) => projectReplacers.reduce((name, a) => name.replaceAll(`{${a.id}}`, a.value(date)), defaultName)
-    let name = replaceDate(date)
-
-    // if a project in the same folder with the same name exists, append a number to make it unique (or get next available dNum date)
-    const projectsInFolder = Object.values(get(projects)).filter((project) => !parentFolder || project.parent === parentFolder)
-    const names = new Set(projectsInFolder.map((project) => project.name))
-    if (dNum !== null) {
-        while (names.has(name)) {
-            date.setDate(date.getDate() + 7)
-            name = replaceDate(date)
-        }
-    } else if (names.has(name)) {
-        let num = 2
-        while (names.has(`${name} (${num})`)) num++
-        name = `${name} (${num})`
-    }
-
-    return name
 }
 
 function clearOverlayOutput(slideId: string) {

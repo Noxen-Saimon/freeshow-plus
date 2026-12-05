@@ -1125,7 +1125,8 @@ function createProjectData(plan: Plan, serviceType: ServiceType, projectItems: P
 
 function getDateTitle(dateString: string) {
     const date = new Date(dateString)
-    return date.toISOString().slice(0, 10)
+    if (isNaN(date.getTime())) return dateString
+    return [String(date.getDate()).padStart(2, "0"), String(date.getMonth() + 1).padStart(2, "0"), date.getFullYear()].join("-")
 }
 
 const itemStyle = "left:50px;top:120px;width:1820px;height:840px;"

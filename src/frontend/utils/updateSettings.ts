@@ -320,9 +320,10 @@ const updateList: { [key in SaveListSettings | SaveListSyncedSettings]: any } = 
     },
     customFonts: (v: any) => customFonts.set(v),
     alertUpdates: (v: any) => {
-        alertUpdates.set(v !== false)
+        const enabled = v === true
+        alertUpdates.set(enabled)
         // make sure "special" is set before checking
-        setTimeout(() => checkForUpdates(get(version)), 50)
+        if (enabled) setTimeout(() => checkForUpdates(get(version)), 50)
     },
     autoOutput: (v: any) => autoOutput.set(v),
     maxConnections: (v: any) => maxConnections.set(v),

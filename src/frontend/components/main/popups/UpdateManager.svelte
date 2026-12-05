@@ -10,6 +10,7 @@
     import MaterialToggleSwitch from "../../inputs/MaterialToggleSwitch.svelte"
     import InputRow from "../../input/InputRow.svelte"
     import { registerPopupSubmit } from "../../../utils/popup"
+    import Tip from "../Tip.svelte"
 
     registerPopupSubmit(downloadLatest)
 
@@ -64,9 +65,11 @@
     $: versionsMatch = !!latestVersion && $version === latestVersion
 </script>
 
+<Tip type="warning" value="Custom ID build: auto-update is disabled by default so official ChurchApps releases do not overwrite your custom features." bottom={12} />
+
 <div class="settings">
     <InputRow arrow={$alertUpdates}>
-        <MaterialToggleSwitch style="flex: 1;" label="settings.alert_updates" checked={$alertUpdates} defaultValue={true} on:change={(e) => alertUpdates.set(e.detail)} />
+        <MaterialToggleSwitch style="flex: 1;" label="settings.alert_updates" checked={$alertUpdates} defaultValue={false} on:change={(e) => alertUpdates.set(e.detail)} />
         <div slot="menu">
             <MaterialToggleSwitch label="settings.alert_updates_beta" disabled={isBeta} checked={isBeta ? $alertUpdates : $special.betaVersionAlert} defaultValue={false} on:change={(e) => updateSpecial(e.detail, "betaVersionAlert")} />
         </div>

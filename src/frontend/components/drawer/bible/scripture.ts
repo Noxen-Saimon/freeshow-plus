@@ -9,6 +9,7 @@ import type { BibleContent } from "../../../../types/Scripture"
 import type { Item, Show } from "../../../../types/Show"
 import { ShowObj } from "../../../classes/Show"
 import { defaultBibleBookNames } from "../../../converters/bebliaBible"
+import { bookSearchWithIndonesianFallback } from "./indonesianBible"
 import { createCategory } from "../../../converters/importHelpers"
 import { requestMain, sendMain } from "../../../IPC/main"
 import { findBestBreak, splitTextContentInHalf } from "../../../show/slides"
@@ -2232,7 +2233,7 @@ export async function resolveScriptureReference(referenceText: string, scripture
         const bible = await loadJsonBible(activeScriptureId)
         if (!bible) return null
 
-        const bookResult = bible.bookSearch(referenceText)
+        const bookResult = bookSearchWithIndonesianFallback(bible, referenceText)
         if (!bookResult?.book) return null
 
         const book = bookResult.book

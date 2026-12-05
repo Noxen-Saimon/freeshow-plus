@@ -55,49 +55,38 @@ export function dateToString(date: string | number | Date, short: boolean = fals
         if (diffDays >= 0 && diffDays <= 7) {
             if (diffDays === 0) {
                 try {
-                    const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" })
+                    const rtf = new Intl.RelativeTimeFormat("id-ID", { numeric: "auto" })
                     const res = rtf.format(0, "day")
                     return res.charAt(0).toUpperCase() + res.slice(1)
                 } catch {
-                    return "Today"
+                    return "Hari ini"
                 }
             }
             if (diffDays < 7) {
                 try {
-                    const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "always" })
+                    const rtf = new Intl.RelativeTimeFormat("id-ID", { numeric: "always" })
                     const res = rtf.format(-diffDays, "day")
                     return res.charAt(0).toUpperCase() + res.slice(1)
                 } catch {
-                    return `${diffDays} days ago`
+                    return `${diffDays} hari yang lalu`
                 }
             }
             if (diffDays === 7) {
                 try {
-                    const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "always" })
+                    const rtf = new Intl.RelativeTimeFormat("id-ID", { numeric: "always" })
                     const res = rtf.format(-1, "week")
                     return res.charAt(0).toUpperCase() + res.slice(1)
                 } catch {
-                    return "1 week ago"
+                    return "1 minggu yang lalu"
                 }
             }
         }
 
-        try {
-            const parts = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" }).formatToParts(date)
-            const fullParts = new Intl.DateTimeFormat(undefined, { month: "long" }).formatToParts(date)
-            const fullMonth = fullParts.find((p) => p.type === "month")?.value
-            if (fullMonth && fullMonth.length <= 4) {
-                const mPart = parts.find((p) => p.type === "month")
-                if (mPart) mPart.value = fullMonth
-            }
-            return parts.map((p) => p.value).join("")
-        } catch {
-            return date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
-        }
+        return [padString(date.getDate()), padString(date.getMonth() + 1), date.getFullYear()].join("-")
     }
 
     try {
-        const str = date.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+        const str = date.toLocaleDateString("id-ID", { weekday: "long", day: "2-digit", month: "long", year: "numeric" })
         return str.charAt(0).toUpperCase() + str.slice(1)
     } catch {
         let d: any = {}

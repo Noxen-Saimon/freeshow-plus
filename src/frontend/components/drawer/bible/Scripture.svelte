@@ -22,6 +22,7 @@
     import TextInput from "../../inputs/TextInput.svelte"
     import Loader from "../../main/Loader.svelte"
     import Center from "../../system/Center.svelte"
+    import { bookSearchWithIndonesianFallback } from "./indonesianBible"
     import { createScriptureShow, formatBibleText, getShortBibleName, getVerseIdParts, getVersePartLetter, joinRange, loadJsonBible, moveSelection, outputIsScripture, playScripture, sanitizeVerseText, scriptureRangeSelect, sortScriptureSelection, splitText, swapPreviewBible } from "./scripture"
 
     export let active: string | null
@@ -622,7 +623,7 @@
             return
         }
 
-        const result = currentBibleData?.bibleData?.bookSearch(searchValue)
+        const result = bookSearchWithIndonesianFallback(currentBibleData?.bibleData, searchValue)
         if (!result) return
 
         // json-bible returns empty verses when chapter is not loaded, this fixes search issues
@@ -696,10 +697,10 @@
         const segmentsToProcess = rawSegments.length ? rawSegments : [sanitizedValue]
 
         const firstSegment = segmentsToProcess[0]
-        let baseResult = bibleData.bookSearch(firstSegment)
+        let baseResult = bookSearchWithIndonesianFallback(bibleData, firstSegment)
         if (!baseResult?.book && firstSegment.includes("-")) {
             const fallbackTarget = firstSegment.split("-")[0]?.trim()
-            if (fallbackTarget) baseResult = bibleData.bookSearch(fallbackTarget)
+            if (fallbackTarget) baseResult = bookSearchWithIndonesianFallback(bibleData, fallbackTarget)
         }
         if (!baseResult?.book) return null
 
@@ -720,7 +721,7 @@
         const chapters: (number | string)[] = []
         const verses: (number | string)[][] = []
         for (const segment of resolvedSegments) {
-            const parsed = bibleData.bookSearch(segment)
+            const parsed = bookSearchWithIndonesianFallback(bibleData, segment)
             if (!parsed?.chapter) return null
 
             const chapterNumber = Number(parsed.chapter)
@@ -744,7 +745,7 @@
         const trimmed = segment?.trim()
         if (!trimmed) return bookName
 
-        const attempt = bibleData.bookSearch(trimmed)
+        const attempt = bookSearchWithIndonesianFallback(bibleData, trimmed)
         if (attempt?.book === bookNumber) return trimmed
 
         return `${bookName} ${trimmed}`.replace(/\s+/g, " ").trim()

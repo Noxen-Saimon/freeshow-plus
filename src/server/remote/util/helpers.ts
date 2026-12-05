@@ -70,11 +70,7 @@ export function formatRelativeDate(timestamp: number): string {
     if (days === 1) return "Yesterday"
     if (days < 7) return `${days} days ago`
 
-    return date.toLocaleDateString(undefined, {
-        month: "short",
-        day: "numeric",
-        year: date.getFullYear() !== now.getFullYear() ? "numeric" : undefined
-    })
+    return [String(date.getDate()).padStart(2, "0"), String(date.getMonth() + 1).padStart(2, "0"), date.getFullYear()].join("-")
 }
 
 /** Format seconds to time string (H:MM:SS or M:SS) */

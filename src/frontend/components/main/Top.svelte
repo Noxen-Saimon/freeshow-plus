@@ -1,7 +1,7 @@
 <script lang="ts">
     import { slide } from "svelte/transition"
-    import { activeEdit, activePage, activeProfile, activeProject, activeShow, cloudUsers, dictionary, drawSettings, drawTool, os, outputDisplay, outputs, paintCache, profiles, saved, settingsTab, shows } from "../../stores"
-    import { getCloudUsers } from "../../utils/cloudSync"
+    import { activeEdit, activePage, activeProfile, activeProject, activeShow, cloudSyncData, cloudUsers, dictionary, drawSettings, drawTool, os, outputDisplay, outputs, paintCache, profiles, saved, settingsTab, shows, statusIndicator } from "../../stores"
+    import { getCloudUsers, syncWithCloud } from "../../utils/cloudSync"
     import { translateText } from "../../utils/language"
     import { DEFAULT_DISPLAY_NAME } from "../../utils/SocketHelper"
     import { settingsTabs } from "../../values/tabs"
@@ -63,6 +63,20 @@
     $: noPhysicalOutputWindows = (!$outputDisplay && !physicalOutputWindows.length) || disableClick
 
     $: users = getCloudUsers($cloudUsers)
+
+    $: isCloudSyncEnabled = !!($cloudSyncData.enabled && ($cloudSyncData.team || $cloudSyncData.id === "s3"))
+    $: isCloudSyncing = $statusIndicator === "syncing"
+    $: isCloudSynced = $statusIndicator === "synced"
+    $: syncButtonTitle = isCloudSyncEnabled ? (isCloudSyncing ? translateText("cloud.syncing", $dictionary) : `${translateText("cloud.sync", $dictionary) || "Sync Now"}${$cloudSyncData.team?.name ? ` (${$cloudSyncData.team.name})` : ""}`) : "Cloud Sync (Settings -> Files)"
+
+    function handleQuickSync() {
+        if (isCloudSyncEnabled) {
+            if (!isCloudSyncing) void syncWithCloud(true)
+            return
+        }
+        settingsTab.set("files")
+        activePage.set("settings")
+    }
     function goToUser(user: { [key: string]: any }) {
         if (user.activePage) activePage.set(user.activePage as any)
         if (user.activeProject) activeProject.set(user.activeProject)
@@ -113,6 +127,9 @@
         <TopButton id="stage" />
     </span>
     <span style="width: var(--navigation-width);justify-content: flex-end;">
+        <Button class="quickSync {isCloudSyncing ? 'syncing' : ''} {isCloudSynced ? 'synced' : ''} {!isCloudSyncEnabled ? 'unconfigured' : ''}" title={syncButtonTitle} disabled={isCloudSyncing} on:click={handleQuickSync}>
+            <Icon id={isCloudSyncing ? "loop" : isCloudSynced ? "cloud_done" : "cloud_sync"} size={1.35} white={!isCloudSyncing && !isCloudSynced} />
+        </Button>
         <TopButton id="draw" red={$drawTool === "fill" || ($drawTool === "zoom" && $drawSettings.zoom?.size !== 100) || !!($drawTool === "paint" && $paintCache?.length)} hideLabel />
         {#if !settingsDisabled}
             <TopButton id="settings" hideLabel />
@@ -288,5 +305,30 @@
     }
     .user.isSameArea {
         box-shadow: 0 0 0 2px var(--secondary);
+    }
+
+    div :global(button.quickSync) {
+        min-width: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    div :global(button.quickSync.unconfigured) {
+        opacity: 0.55;
+    }
+    div :global(button.quickSync.synced svg) {
+        fill: #b7ffac;
+    }
+    div :global(button.quickSync.syncing svg) {
+        fill: var(--secondary);
+        animation: quickSyncSpin 1.1s linear infinite;
+    }
+    @keyframes quickSyncSpin {
+        from {
+            transform: rotate(0deg);
+        }
+        to {
+            transform: rotate(-360deg);
+        }
     }
 </style>

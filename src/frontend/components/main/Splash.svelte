@@ -6,17 +6,18 @@
     import T from "../helpers/T.svelte"
     import Link from "../inputs/Link.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
+    import { createNewProject } from "../show/project"
     import Center from "../system/Center.svelte"
     import { getVOTD } from "./votd"
 
-    function createProject() {
-        // if opened project is empty go to project list (to reduce confusion)
-        if ($projects[$activeProject || ""]?.shows?.length === 0) {
-            activeProject.set(null)
+    async function createProject() {
+        const hadEmptyActive = $projects[$activeProject || ""]?.shows?.length === 0
+        const created = await createNewProject("/")
+        if (!created) return
+
+        if (hadEmptyActive) {
             projectView.set(true)
         }
-
-        history({ id: "UPDATE", location: { page: "show", id: "project" } })
 
         showRecentlyUsedProjects.set(false)
     }

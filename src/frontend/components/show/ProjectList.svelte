@@ -11,7 +11,7 @@
     import Loader from "../main/Loader.svelte"
     import Center from "../system/Center.svelte"
     import SelectElem from "../system/SelectElem.svelte"
-    import { isProjectLinked, openProject } from "./project"
+    import { createNewProject, isProjectLinked, openProject } from "./project"
 
     export let tree: Tree[]
     export let readOnly = false
@@ -200,7 +200,7 @@
                                 <div class:indented={project.parent !== "/"} style="margin-inline-start: {8 * ((project.index || 0) + 1)}px;display: flex;align-items: center;flex-direction: column;padding: 12px;">
                                     <p style="opacity: 0.5;padding-bottom: 8px;"><T id="empty.general" /></p>
 
-                                    <MaterialButton variant="outlined" icon="add" title="new.project" style="justify-content: start;padding: 6px 14px;" on:click={() => history({ id: "UPDATE", newData: { replace: { parent: project.id } }, location: { page: "show", id: "project" } })}>
+                                    <MaterialButton variant="outlined" icon="add" title="new.project" style="justify-content: start;padding: 6px 14px;" on:click={() => createNewProject(project.id)}>
                                         {#if !$labelsDisabled}<p><T id="new.project" /></p>{/if}
                                     </MaterialButton>
                                 </div>

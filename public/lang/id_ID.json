@@ -14,7 +14,8 @@
         "open": "Buka",
         "system_open": "Buka dalam sistem",
         "yes": "Ya",
-        "no": "Tidak"
+        "no": "Tidak",
+        "more": "Lainnya"
     },
     "formats": {
         "show": "Tampilkan",
@@ -22,7 +23,9 @@
         "template": "Templat",
         "theme": "Tema",
         "clipboard": "Papan klip",
-        "text": "Berkas teks"
+        "text": "Berkas teks",
+        "overlay": "Hamparan",
+        "action": "Aksi"
     },
     "guide": {
         "start": "Panduan memulai cepat",
@@ -90,7 +93,9 @@
         "style_template_active": "Gaya pada output diatur untuk menimpa template show.",
         "group_numbers": "Nomor akan ditetapkan secara otomatis, jadi Anda tidak perlu menambahkan nomor ke nama grup.",
         "display_metadata": "Klik kanan kategori show untuk mengubah kapan metadata ditampilkan.",
-        "metadata_customize": "Untuk menyesuaikan konten metadata yang ditampilkan, edit template dan gunakan nilai dinamis."
+        "metadata_customize": "Untuk menyesuaikan konten metadata yang ditampilkan, edit template dan gunakan nilai dinamis.",
+        "show_add_project": "Tekan enter untuk menambahkan ke proyek",
+        "custom_action": "Tetapkan aksi untuk dijalankan saat ini diaktifkan."
     },
     "setup": {
         "good_luck": "Kami berharap software ini bermanfaat bagi Anda. Semoga berhasil dengan presentasinya! :)",
@@ -158,7 +163,10 @@
         "lock": "Kunci",
         "unlock": "Buka kunci",
         "test_pattern": "Pattern pengujian",
-        "live_prepare": "Sembunyikan konten output ( Overlay hitam)"
+        "live_prepare": "Sembunyikan konten output ( Overlay hitam)",
+        "backdrop": "Latar belakang",
+        "standalone": "Mandiri",
+        "reload": "Muat ulang"
     },
     "clear": {
         "general": "Clear",
@@ -171,7 +179,8 @@
         "nextTimer": "Hapus timer slide berikutnya",
         "timer": "Hapus timer",
         "drawing": "Hapus goresan",
-        "search": "Hapus pencarian"
+        "search": "Hapus pencarian",
+        "scene": "Bersihkan adegan"
     },
     "remove": {
         "background": "Hapus latar belakang",
@@ -222,7 +231,12 @@
         "media_sync_folder": "Folder sinkronisasi media",
         "media_sync_folder_tip": "Salin semua file media yang digunakan secara terus menerus ke dalam satu folder bersama. Penyedia sinkronisasi khusus apa pun dapat diarahkan ke folder tersebut.",
         "bundle_media_files": "Bundel semua file media",
-        "bundle_media_files_tip": "Salin file media dari semua show dan project ke dalam satu folder."
+        "bundle_media_files_tip": "Salin file media dari semua show dan project ke dalam satu folder.",
+        "soft_loop": "Putar ulang halus",
+        "auto_next": "Putar otomatis berikutnya",
+        "fade_out": "Pudar keluar",
+        "pitch": "Nada",
+        "blend": "Mode pencampuran"
     },
     "audio": {
         "settings": "Pengaturan audio",
@@ -249,7 +263,40 @@
         "type_effect": "Efek",
         "unknown_artist": "Artis Tidak Dikenal",
         "unknown_title": "Judul tidak diketahui",
-        "unknown_album": "Album Tidak Dikenal"
+        "unknown_album": "Album Tidak Dikenal",
+        "inputs": "Masukan",
+        "outputs": "Keluaran",
+        "channels": "Saluran",
+        "multi_channel": "Rute multi-saluran",
+        "reset_routing": "Reset rute audio",
+        "channel": "Saluran audio",
+        "desktop_audio": "Audio desktop",
+        "speakers": "Speaker",
+        "sidechain": "Sidechain",
+        "volume_fade_duration": "Durasi pudar volume",
+        "gate": "Gate",
+        "compressor": "Kompresor",
+        "de_esser": "De-Esser",
+        "limiter": "Limiter",
+        "reverb": "Reverb",
+        "delay": "Delay",
+        "filter": "Filter",
+        "stereo_shaper": "Pembentuk Stereo",
+        "threshold": "Ambang batas",
+        "ratio": "Rasio",
+        "knee": "Knee",
+        "attack": "Attack",
+        "release": "Release",
+        "ceiling": "Batas atas",
+        "hysteresis": "Histeresis",
+        "feedback": "Umpan balik",
+        "wet": "Basah",
+        "room_size": "Ukuran ruangan",
+        "dampening": "Redaman",
+        "filter_type": "Jenis filter",
+        "frequency": "Frekuensi",
+        "q_factor": "Faktor Q",
+        "width": "Lebar"
     },
     "menu": {
         "show": "Penampilan",
@@ -340,7 +387,8 @@
         "message_template": "Templat pesan",
         "tags": "Tanda",
         "new_tag": "Tanda baru",
-        "clear_tag_filter": "Hapus filter tag"
+        "clear_tag_filter": "Hapus filter tag",
+        "ignore_empty": "Abaikan slide kosong"
     },
     "show_at": {
         "never": "Tidak ada tayangan",
@@ -399,7 +447,9 @@
         "triggers": "Triggers",
         "templates": "Templat",
         "web": "Web",
-        "search_tip": "Pencarian konten"
+        "search_tip": "Pencarian konten",
+        "scenes": "Adegan",
+        "interactions": "Interaksi"
     },
     "category": {
         "all": "Semua",
@@ -433,7 +483,8 @@
         "break": "Break",
         "tag": "Tag",
         "bridge": "Bridge",
-        "outro": "Outro"
+        "outro": "Outro",
+        "merge_duplicated_groups": "Gabungkan grup yang identik"
     },
     "popup": {
         "show": "Acara baru",
@@ -522,11 +573,35 @@
         "reset_all_confirm": "Apakah anda yakin ingin mengatur ulang semuanya?",
         "reset_all_action": "Ini akan mereset seluruh program, tetapi tidak akan menghapus file .show di folder \"Shows\" anda.",
         "quit": "Keluar tanpa menyimpan",
-        "save_quit": "Simpan & Keluar"
+        "save_quit": "Simpan & Keluar",
+        "select_overlay": "Pilih hamparan",
+        "interaction_input": "Masukan",
+        "audio_effect": "Efek audio",
+        "add_audio_effect": "Tambah efek audio",
+        "node_options": "Opsi node",
+        "active_layers": "Lapisan aktif",
+        "choose_output_input": "Pilih jenis masukan",
+        "choose_output_type": "Pilih jenis keluaran",
+        "import_calendar": "Impor kalender",
+        "create_online": "Online",
+        "edit_chart": "Edit bagan",
+        "update_manager": "Pengelola pembaruan",
+        "cloud_s3": "Endpoint S3 khusus",
+        "manage_fonts": "Kelola font",
+        "regex_manager": "Pengelola Regex",
+        "choose_media_input": "Pilih masukan media",
+        "sync_folders": "Sinkronkan folder",
+        "drawer_search_options": "Opsi pencarian",
+        "template_info": "Info templat",
+        "cleaning_utility": "Utilitas pembersihan",
+        "ai_model_manager": "Kelola model",
+        "ai_chat": "Obrolan",
+        "choose_project_date": "Buat Project Baru"
     },
     "confirm": {
         "statement_slide_exists_layout": "Slide tersebut ada dalam layout yang berbeda.",
-        "question_delete": "Apakah anda ingin menghapus?"
+        "question_delete": "Apakah anda ingin menghapus?",
+        "statement_slide_exists_arrangement": "Slide sudah ada di susunan lain!"
     },
     "toast": {
         "saving": "Simpan",
@@ -560,7 +635,9 @@
         "midi_no_project": "Menerima pemicu untuk mengubah project, tetapi tidak ada project yang ditemukan di indeks:",
         "midi_no_show": "Menerima pemicu untuk memulai slide, tetapi tidak ada show yang aktif.",
         "midi_no_slide": "Menerima pemicu untuk memulai slide, tetapi tidak ada slide yang ditemukan pada indeks:",
-        "midi_no_velocity": "Menerima sinyal MIDI tanpa velocity; menggunakan indeks pertama sebagai default."
+        "midi_no_velocity": "Menerima sinyal MIDI tanpa velocity; menggunakan indeks pertama sebagai default.",
+        "autosize_disabled": "Ukuran otomatis dinonaktifkan",
+        "canva_exporting": "Mengekspor presentasi Canva. Ini mungkin memakan waktu..."
     },
     "new": {
         "create": "Buat baru",
@@ -588,7 +665,11 @@
         "action": "Action baru",
         "event": "Acara baru",
         "event_action": "Action terjadwal baru",
-        "effect": "Efek baru"
+        "effect": "Efek baru",
+        "placeholder": "Penampung",
+        "calendar": "Kalender baru",
+        "scene": "Adegan baru",
+        "interaction": "Interaksi baru"
     },
     "show": {
         "name": "Nama",
@@ -612,7 +693,10 @@
         "delete_match": "Hapus jika sama persis",
         "delete_keep_last_modified": "Hapus semua kecuali yang terakhir diubah.",
         "delete_keep_first_created": "Hapus semua kecuali yang pertama kali dibuat.",
-        "custom_action_tip": "Tetapkan action kustom untuk show ini yang akan dipicu saat tombol ini diklik."
+        "custom_action_tip": "Tetapkan action kustom untuk show ini yang akan dipicu saat tombol ini diklik.",
+        "arrangement": "Susunan",
+        "new_arrangement": "Susunan baru",
+        "grouped": "Tampilan berkelompok"
     },
     "actions": {
         "rename": "Mengubah nama",
@@ -839,7 +923,37 @@
         "activate_show_opened": "Aktifkan saat show dibuka",
         "activate_audio_playlist_ended": "Aktifkan saat playlist audio berakhir",
         "mark_played": "Tandai sudah ditayangkan",
-        "mark_not_played": "Tandai belum ditayangkan"
+        "mark_not_played": "Tandai belum ditayangkan",
+        "link_provider": "Tautkan ke tampilan lain",
+        "unlink_provider": "Lepaskan tautan dari penyedia konten",
+        "link": "Tautkan",
+        "unlink": "Lepaskan tautan",
+        "make_unique": "Jadikan unik",
+        "delete_row": "Hapus baris",
+        "delete_col": "Hapus kolom",
+        "copy_item_to_all": "Salin ke semua slide",
+        "copy_item_to_following": "Salin ke slide berikutnya",
+        "delete_item_from_other": "Hapus dari slide lain",
+        "delete_item_from_following": "Hapus dari slide berikutnya",
+        "delete_project_folder_tip": "Menghapus folder ini juga akan menghapus semua proyek dan folder di dalamnya.",
+        "enable_specific": "Aktifkan $1",
+        "toggle_specific": "Alihkan $1",
+        "copy_id": "Salin ID",
+        "collapsed": "Mode ringkas",
+        "muted": "Dibisukan",
+        "time_marker_added": "Penanda waktu ditambahkan pada $1",
+        "name_start_project_item": "Mulai item proyek berdasarkan nama",
+        "id_select_show": "Buka tampilan",
+        "change_slide_timeline_speed": "Ubah kecepatan linimasa slide",
+        "disable_slide": "Nonaktifkan slide",
+        "active_show": "Tampilan aktif",
+        "toggle_audio_recording": "Alihkan perekaman audio",
+        "start_microphone": "Mulai mikrofon",
+        "stop_microphone": "Hentikan mikrofon",
+        "start_scene": "Mulai adegan",
+        "activate_pdf_start": "Aktifkan saat PDF dimulai",
+        "activate_on_hid_input": "Aktifkan pada masukan HID",
+        "unmark_all_as_played": "Reset semua tanda sudah diputar"
     },
     "conditions": {
         "show_item": "Tampilkan item jika",
@@ -856,7 +970,9 @@
     },
     "timeline": {
         "toggle_timeline": "Tampilkan/Sembunyikan timeline",
-        "start_time": "Mulai waktu"
+        "start_time": "Mulai waktu",
+        "add_keyframe": "Tambah keyframe",
+        "toggle_curve_editor": "Alihkan editor kurva"
     },
     "animate": {
         "change": "Ubah",
@@ -886,7 +1002,8 @@
         "replace_tip": "Ganti data lokal dengan data cloud terlebih dahulu, lalu gabungkan seperti biasa setelahnya.",
         "local": "Lokal",
         "syncing": "Sinkronisasi ke cloud",
-        "sync_complete": "Sinkronisasi selesai"
+        "sync_complete": "Sinkronisasi selesai",
+        "restore_weekly_backup": "Pulihkan status sinkronisasi dari seminggu yang lalu"
     },
     "export": {
         "export": "Ekspor",
@@ -914,7 +1031,8 @@
         "slides": "Slide",
         "rows": "Baris",
         "columns": "Kolom",
-        "margin": "Margin"
+        "margin": "Margin",
+        "data_link": "Salin URL Data"
     },
     "context": {
         "to_dictionary": "Tambahkan kedalam kamus",
@@ -955,7 +1073,8 @@
         "layout": "Tata Letak",
         "item": "Item",
         "items": "Item",
-        "slide": "Slide"
+        "slide": "Slide",
+        "scene": "Adegan"
     },
     "edit": {
         "text": "Teks",
@@ -1089,7 +1208,12 @@
         "longRange": "Jarak jauh",
         "media_item_tip": "Apakah anda mencoba menggunakan media tersebut sebagai latar belakang?",
         "convert_to_background": "Konversi menjadi latar belakang",
-        "convert_to_media_item": "Konversi latar belakang menjadi item media"
+        "convert_to_media_item": "Konversi latar belakang menjadi item media",
+        "show_as_faded": "Tampilkan memudar",
+        "capitalize_each_word": "Kapitalkan setiap kata",
+        "shape_outside": "Potongan bentuk",
+        "gap": "Jarak celah",
+        "towards_result": "Menuju hasil"
     },
     "items": {
         "text": "textbox",
@@ -1115,7 +1239,10 @@
         "effect": "Efek",
         "slide_text": "Teks slide",
         "slide_notes": "Catatan slide",
-        "current_output": "Jendela output"
+        "current_output": "Jendela output",
+        "chart": "Bagan",
+        "table": "Tabel",
+        "qr_code": "Kode QR"
     },
     "borders": {
         "solid": "Padat",
@@ -1163,7 +1290,11 @@
         "edit": "Sunting",
         "create": "Buat",
         "line": "Garis",
-        "mask": "Ditutupi"
+        "mask": "Ditutupi",
+        "padding": "Pengisian angka",
+        "end_on_time": "Akhiri item tepat waktu",
+        "full_length": "Durasi penuh item",
+        "end_service": "Akhiri ibadah tepat waktu"
     },
     "clock": {
         "type": "Tipe",
@@ -1387,14 +1518,36 @@
         "reduced": "Dikurangi",
         "full": "Penuh",
         "section_trigger_action": "Memicu action saat menavigasi presentasi ke suatu bagian.",
-        "rss": "RSS"
+        "rss": "RSS",
+        "audio": "Audio",
+        "ai": "Cerdas",
+        "audio_hint": "Arahkan masukan audio, melalui saluran apa pun, ke keluaran audio. Saluran digunakan untuk mengontrol dan menyesuaikan sinyal audio.",
+        "local_output": "Keluaran lokal",
+        "network_output": "Keluaran jaringan",
+        "always_place_empty_slide_first": "Selalu tempatkan slide kosong di awal",
+        "cropped": "Dipotong",
+        "bitrate": "Bitrate",
+        "video_encoder": "Encoder video",
+        "add_destination": "Tambah tujuan",
+        "quality": "Kualitas",
+        "recordings_path": "Lokasi rekaman",
+        "graphics_device": "Perangkat grafis",
+        "gpu_high_performance": "Utamakan GPU berperforma tinggi",
+        "gpu_low_power": "Utamakan GPU hemat daya",
+        "auto_sync_startup": "Sinkronisasi otomatis saat mulai",
+        "txt": "TXT"
     },
     "output": {
         "state_inactive": "Tidak aktif",
         "state_locked": "Terkunci",
         "disabled_layers": "Layer yang dinonaktifkan",
         "mute": "Nonaktifkan suara output",
-        "unmute": "Aktifkan suara output"
+        "unmute": "Aktifkan suara output",
+        "start_streaming": "Mulai streaming",
+        "stop_streaming": "Hentikan streaming",
+        "confirm_stop": "Apakah Anda yakin ingin menghentikan streaming?",
+        "is_live": "SIARAN LANGSUNG",
+        "go_live": "Mulai siaran"
     },
     "profile": {
         "profiles_hint": "Buat beberapa profil/peran untuk membatasi akses pengguna tertentu dalam mengontrol/mengedit bagian program yang dipilih.",
@@ -1407,7 +1560,10 @@
         "change_profile": "Ubah profil",
         "choose_admin": "Lanjutkan hanya jika Anda tahu apa yang Anda lakukan. Pilih profil admin.",
         "locked": "Profil yang Anda pilih memiliki akses terbatas untuk ini!",
-        "auto_open_last_used": "Profil terakhir yang digunakan akan terbuka secara otomatis saat startup."
+        "auto_open_last_used": "Profil terakhir yang digunakan akan terbuka secara otomatis saat startup.",
+        "profile": "Profil",
+        "hide": "Sembunyikan",
+        "show": "Tampilkan"
     },
     "sort": {
         "sort_by": "Urutkan berdasarkan",
@@ -1446,7 +1602,10 @@
         "ending_repeated": "ulangi",
         "ending_times": "waktu",
         "save_all": "Simpan dan perbarui semua",
-        "add_slides_from_show": "Sertakan slide dari show."
+        "add_slides_from_show": "Sertakan slide dari show.",
+        "calendar": "Kalender",
+        "calendars": "Kalender",
+        "delete_confirmation": "Apakah Anda yakin ingin menghapus semua acara dari kalender ini?"
     },
     "scripture": {
         "collections": "Koleksi",
@@ -1468,7 +1627,9 @@
         "reference_at_bottom": "Pindah ke bawah",
         "red_jesus": "Kata-kata Yesus berwarna merah",
         "show_all": "Tampilkan semua",
-        "search": "Cari di Alkitab"
+        "search": "Cari di Alkitab",
+        "translations": "Terjemahan",
+        "smart_split": "Pemisahan cerdas"
     },
     "filter": {
         "blur": "Kabur",
@@ -1613,7 +1774,14 @@
         "arm_count": "hitungan lengan",
         "drift": "Drift",
         "pulse_speed": "Kecepatan denyut",
-        "hollow": "Kosong"
+        "hollow": "Kosong",
+        "mesh_gradient": "Gradien jaring",
+        "confetti": "Konfeti",
+        "candle": "Lilin",
+        "motion": "Gerakan",
+        "spread": "Sebaran",
+        "density": "Kepadatan",
+        "grain": "Butiran"
     },
     "info": {
         "created": "Dibuat",
@@ -1673,5 +1841,73 @@
         "translation_description_multiline": "Tambahkan semua bahasa ke dalam textbox tunggal dengan baris yang bergantian. (Seperti dalam Songbeamer)",
         "translation_description_textboxes": "Tambahkan setiap bahasa sebagai textbox terpisah ke slide.",
         "translation_description_layouts": "Membuat serangkaian slide dan layout yang unik untuk setiap bahasa."
+    },
+    "hid": {
+        "data_bytes": "Byte data",
+        "auto_values": "Perbarui nilai pada masukan HID"
+    },
+    "gpu": {
+        "no_acceleration": "Akselerasi grafis tidak tersedia",
+        "no_acceleration_info": "Rendering berjalan di CPU (penggunaan tinggi, pemutaran tersendat).",
+        "no_video_decode": "Dekode video perangkat keras tidak tersedia",
+        "no_video_decode_info": "Video didekode oleh CPU (penggunaan tinggi, pemutaran tersendat).",
+        "va_driver_missing": "Driver video tidak ditemukan. Untuk memperbaiki, jalankan ini lalu mulai ulang:",
+        "update_drivers": "Menginstal atau memperbarui driver grafis Anda dapat mengatasi masalah ini."
+    },
+    "interaction": {
+        "add_input": "Tambah masukan",
+        "add_option": "Tambah opsi",
+        "multi_choice": "Pilihan ganda",
+        "heading": "Judul",
+        "option": "Opsi",
+        "question": "Pertanyaan",
+        "answer": "Jawaban",
+        "mark_as_correct": "Tandai benar",
+        "mark_as_incorrect": "Tandai salah",
+        "reveal_answer": "Tampilkan jawaban",
+        "allow_multiple": "Izinkan beberapa jawaban",
+        "optional": "Opsional",
+        "min": "Min",
+        "max": "Maks",
+        "input": "Masukan",
+        "buttons": "Tombol",
+        "checkboxes": "Kotak centang",
+        "radio_buttons": "Tombol radio",
+        "dropdown": "Menu tarik-turun",
+        "slider": "Penggeser",
+        "range": "Rentang",
+        "kick": "Keluarkan",
+        "generate_slide": "Buat slide",
+        "require_name": "Wajibkan nama",
+        "random_names": "Nama acak",
+        "all_at_once": "Semua masukan sekaligus",
+        "max_time": "Waktu maks per masukan",
+        "time_until_next": "Waktu hingga berikutnya",
+        "max_time_answer": "Waktu maks per jawaban",
+        "score_system": "Sistem skor",
+        "points": "Poin"
+    },
+    "chat": {
+        "chat": "Obrolan",
+        "send": "Kirim",
+        "ask": "Tanyakan apa saja...",
+        "type_message": "Ketik pesan..."
+    },
+    "ai": {
+        "hint": "Mendengarkan mikrofon Anda, menyalin ucapan menjadi teks, dan menyarankan aksi yang relevan berdasarkan apa yang didengar. Dapat juga dihubungkan ke model LLM untuk pemahaman dan konteks yang lebih baik.",
+        "privacy_details": "Semuanya tetap tersimpan secara lokal di perangkat ini kecuali disebutkan sebaliknya secara eksplisit.",
+        "privacy_cloud": "Data teks hasil transkripsi akan diunggah dan diproses di cloud.",
+        "provider": "Penyedia",
+        "engine": "Mesin",
+        "model": "Model",
+        "api_key": "Kunci API",
+        "waiting": "Menunggu...",
+        "processing": "Memproses...",
+        "transcription": "Transkripsi",
+        "auto_present": "Presentasi otomatis",
+        "confidence_ask": "Selalu tanya",
+        "confidence_highest": "Jika yakin",
+        "confidence_high": "Jika keyakinan tinggi",
+        "confidence_medium": "Jika keyakinan sedang"
     }
 }

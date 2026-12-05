@@ -23,7 +23,7 @@
     import MaterialToggleSwitch from "../inputs/MaterialToggleSwitch.svelte"
     import Autoscroll from "../system/Autoscroll.svelte"
     import DropArea from "../system/DropArea.svelte"
-    import { getRecentlyUsedProjects, isProjectLinked, openProject } from "./project"
+    import { createNewProject, getRecentlyUsedProjects, isProjectLinked, openProject, resolveProjectBaseDate } from "./project"
     import ProjectContentList from "./ProjectContentList.svelte"
     import ProjectList from "./ProjectList.svelte"
 
@@ -98,7 +98,12 @@
     function createProject(folder = false) {
         let parent = interactedFolder || ($folders[currentProject?.parent || ""] ? currentProject?.parent || "/" : "/")
         if (profile[parent] === "none" || tree.find((a) => a.id === parent)?.readOnly) parent = "/"
-        history({ id: "UPDATE", newData: { replace: { parent } }, location: { page: "show", id: `project${folder ? "_folder" : ""}` } })
+        if (folder) {
+            history({ id: "UPDATE", newData: { replace: { parent } }, location: { page: "show", id: "project_folder" } })
+            return
+        }
+
+        void createNewProject(parent)
     }
 
     function createProjectTemplate() {
@@ -172,9 +177,12 @@
 
         project.parent = interactedFolder || ($folders[currentProject?.parent || ""] ? currentProject?.parent || "/" : "/")
 
-        if (project.name.includes("{") ? !ctrl : ctrl)
-            project.name = getProjectName(project.parent, { default_project_name: project.name }) // replace actual name values
-        else project.name = getProjectName(project.parent) // use default (auto) project name
+        const useTemplateName = project.name.includes("{") ? !ctrl : ctrl
+        const updater = useTemplateName ? { default_project_name: project.name } : $special
+        const baseDate = await resolveProjectBaseDate(project.parent, updater)
+        if (!baseDate) return
+
+        project.name = getProjectName(project.parent, updater, baseDate)
 
         let projectId = uid()
 

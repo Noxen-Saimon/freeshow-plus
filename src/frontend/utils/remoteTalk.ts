@@ -3,6 +3,7 @@ import { uid } from "uid"
 import type { Show } from "../../types/Show"
 import type { ClientMessage } from "../../types/Socket"
 import { AudioRoutingManager } from "../audio/routing/audioRoutingManager"
+import { bookSearchWithIndonesianFallback } from "../components/drawer/bible/indonesianBible"
 import { loadJsonBible } from "../components/drawer/bible/scripture"
 import { clone, keysToID, removeDeleted } from "../components/helpers/array"
 import { getThumbnailPath, mediaSize } from "../components/helpers/media"
@@ -280,7 +281,7 @@ export const receiveREMOTE: any = {
         try {
             if (searchType === "reference") {
                 // Use bookSearch for reference parsing (e.g., "John 3:16")
-                const result = jsonBible.bookSearch(searchTerm)
+                const result = bookSearchWithIndonesianFallback(jsonBible, searchTerm)
                 if (result) {
                     // Get book name if we have book number
                     let bookName: string | null = null

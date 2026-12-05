@@ -2,6 +2,35 @@ import { get } from "svelte/store"
 import type { Time } from "../../../types/Main"
 import { dictionary, language } from "../../stores"
 
+export const DEFAULT_DATE_LOCALE = "id-ID"
+
+export function formatDateID(date: Date): string {
+    return [addZero(date.getDate()), addZero(date.getMonth() + 1), date.getFullYear()].join("-")
+}
+
+export function getNextWeekdayDate(currentDate: Date, targetWeekday: number): Date {
+    let daysToAdd = targetWeekday - currentDate.getDay()
+    const result = new Date(currentDate)
+
+    // return today if it's the same day
+    if (daysToAdd === 0) return result
+
+    if (daysToAdd < 0) daysToAdd += 7
+    result.setDate(result.getDate() + daysToAdd)
+    return result
+}
+
+// ISO 8601 states that week 1 is the week with the first Thursday of that year
+export function getWeekNumber(d: Date): number {
+    const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+    const todaysWeekday = copy.getDay() || 7
+    copy.setDate(copy.getDate() + 4 - todaysWeekday)
+
+    const firstDayInYear = new Date(copy.getFullYear(), 0, 1)
+    const daysPassedCurrentYear = (copy.getTime() - firstDayInYear.getTime()) / 86400000 + 1
+    return Math.ceil(daysPassedCurrentYear / 7)
+}
+
 export function secondsToTime(seconds: number): Time {
     // turn to positive (timers have custom negative placed before)
     if (!Number.isFinite(seconds) || isNaN(seconds)) {
@@ -54,60 +83,48 @@ export function dateToString(date: string | number | Date, short = false): strin
         if (diffDays >= 0 && diffDays <= 7) {
             if (diffDays === 0) {
                 try {
-                    const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" })
+                    const rtf = new Intl.RelativeTimeFormat(DEFAULT_DATE_LOCALE, { numeric: "auto" })
                     const res = rtf.format(0, "day")
                     return res.charAt(0).toUpperCase() + res.slice(1)
                 } catch {
-                    return "Today"
+                    return "Hari ini"
                 }
             }
             if (diffDays < 7) {
                 try {
-                    const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "always" })
+                    const rtf = new Intl.RelativeTimeFormat(DEFAULT_DATE_LOCALE, { numeric: "always" })
                     const res = rtf.format(-diffDays, "day")
                     return res.charAt(0).toUpperCase() + res.slice(1)
                 } catch {
-                    return `${diffDays} days ago`
+                    return `${diffDays} hari yang lalu`
                 }
             }
             if (diffDays === 7) {
                 try {
-                    const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "always" })
+                    const rtf = new Intl.RelativeTimeFormat(DEFAULT_DATE_LOCALE, { numeric: "always" })
                     const res = rtf.format(-1, "week")
                     return res.charAt(0).toUpperCase() + res.slice(1)
                 } catch {
-                    return "1 week ago"
+                    return "1 minggu yang lalu"
                 }
             }
         }
 
-        try {
-            const parts = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" }).formatToParts(date)
-            const fullParts = new Intl.DateTimeFormat(undefined, { month: "long" }).formatToParts(date)
-            const fullMonth = fullParts.find((p) => p.type === "month")?.value
-            if (fullMonth && fullMonth.length <= 4) {
-                const mPart = parts.find((p) => p.type === "month")
-                if (mPart) mPart.value = fullMonth
-            }
-            return parts.map((p) => p.value).join("")
-        } catch {
-            return date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
-        }
+        return formatDateID(date)
     }
 
     try {
-        const str = date.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+        const str = date.toLocaleDateString(DEFAULT_DATE_LOCALE, { weekday: "long", day: "2-digit", month: "long", year: "numeric" })
         return str.charAt(0).toUpperCase() + str.slice(1)
     } catch {
         const weekday = getWeekday(date.getDay(), get(dictionary), true)
-        const monthName = getMonthName(date.getMonth(), get(dictionary), true)
-        return weekday + " " + String(date.getDate()) + ". " + String(monthName) + ", " + String(date.getFullYear())
+        return weekday + ", " + formatDateID(date)
     }
 }
 
 export function getWeekday(day: number, d = get(dictionary), uppercase = false, locale?: string) {
     const dIndex = day === 7 || day === 0 ? 0 : day
-    const loc = (locale || get(language) || "").replace("_", "-") || undefined
+    const loc = (locale || get(language) || "").replace("_", "-") || DEFAULT_DATE_LOCALE
     let weekday = ""
     try {
         weekday = new Date(2000, 0, 2 + dIndex).toLocaleDateString(loc, { weekday: "long" })
@@ -122,7 +139,7 @@ export function getWeekday(day: number, d = get(dictionary), uppercase = false, 
 
 export function getMonthName(month: number, d = get(dictionary), uppercase = false, locale?: string) {
     const mIndex = month >= 1 && month <= 12 ? month - 1 : month
-    const loc = (locale || get(language) || "").replace("_", "-") || undefined
+    const loc = (locale || get(language) || "").replace("_", "-") || DEFAULT_DATE_LOCALE
     let monthname = ""
     try {
         monthname = new Date(2000, mIndex, 1).toLocaleDateString(loc, { month: "long" })
@@ -138,12 +155,8 @@ export function getMonthName(month: number, d = get(dictionary), uppercase = fal
 export function getDateAndTimeString(time: number) {
     if (!time) return ""
     const date = new Date(time)
-    try {
-        return date.toLocaleDateString(undefined) + " " + date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
-    } catch {
-        const d = splitDate(date)
-        return [addZero(d.date), addZero(d.month + 1), d.year.toString().slice(-2)].join(".") + " " + addZero(d.hours) + ":" + addZero(d.minutes)
-    }
+    const d = splitDate(date)
+    return formatDateID(date) + " " + addZero(d.hours) + ":" + addZero(d.minutes)
 }
 
 export const padString = (a: number) => (Number.isFinite(a) ? a.toString().padStart(2, "0") : "00")
