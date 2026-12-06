@@ -107,6 +107,8 @@
     .clear :global(button) {
         width: 100%;
         flex: 1;
+        min-height: 48px;
+        touch-action: manipulation;
     }
     .clear .more {
         gap: 8px;
@@ -129,14 +131,15 @@
         padding-top: 8px !important;
     }
     .clear :global(.clearAll) {
-        padding: 0.5rem 1rem !important;
+        padding: 0.65rem 1rem !important;
         font-size: 1em !important;
         font-family: sans-serif !important;
         background-color: #661a26 !important;
         color: white !important;
-        min-height: auto !important;
+        min-height: 48px !important;
         display: flex !important;
         align-items: center !important;
+        touch-action: manipulation;
     }
     .clear :global(.clearAll) :global(svg) {
         width: 20px;

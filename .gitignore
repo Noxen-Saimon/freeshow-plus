@@ -9,6 +9,7 @@
 /public/*.ts
 /build/
 /dist/
+/native/freeshow-rust/target/
 
 *.env
 

@@ -13,6 +13,7 @@ import { createFolder, deleteFile, doesPathExist, doesPathExistAsync, getDataFol
 import { waitUntilValueIsDefined } from "../utils/helpers"
 import { captureOptions } from "../utils/windowOptions"
 import { imageExtensions, videoExtensions } from "./media"
+import { generateImageThumbnailNative, isRustThumbnailSupported } from "../native/rustThumbnails"
 import { appDataPath } from "./store"
 
 export async function doesMediaExist(data: { path: string; creationTime?: number; noCache?: boolean }) {
@@ -189,13 +190,17 @@ async function generate(input: string, output: string, size: string, config: Con
     }
 
     const parsedSize = parseSize(size)
-    // let extension = getExtension(input)
 
-    // capture images directly from electron nativeImage (fastest)
-    // WIP this was unreliable
-    // if (!customImageCapture.includes(extension) && defaultSettings.imageExtensions.includes(extension)) return captureImage(input, output, parsedSize)
+    // Fast native Rust multi-threaded image thumbnailer (bypasses UI renderer canvas & IPC)
+    if (isRustThumbnailSupported(input)) {
+        const generated = await generateImageThumbnailNative(input, output, parsedSize.width || 500)
+        if (generated) {
+            generationFinished(mediaId)
+            return
+        }
+    }
 
-    // capture other media with canvas in main window
+    // Fallback to canvas in main window for videos, vector/exotic formats, or native errors
     await captureWithCanvas({ input, output, size: parsedSize, extension: getExtension(input), config, id: mediaId })
 }
 

@@ -173,12 +173,12 @@
                 <div class="slide-progress">
                     <!-- disabled={slideNum <= 0}  -->
                     <Button on:click={() => navigate("previous_slide")} variant="outlined" center compact>
-                        <Icon id="previous" size={1.2} />
+                        <Icon id="previous" size={1.45} />
                     </Button>
                     <span class="counter">{slideNum < 0 ? 0 : slideNum + 1}/{totalSlides}</span>
                     <!-- disabled={slideNum + 1 >= totalSlides} -->
                     <Button on:click={() => navigate("next_slide")} variant="outlined" center compact>
-                        <Icon id="next" size={1.2} />
+                        <Icon id="next" size={1.45} />
                     </Button>
                 </div>
 
@@ -244,10 +244,11 @@
     }
 
     .slide-progress :global(button) {
-        min-width: 32px;
-        min-height: 44px !important;
-        padding: 2px 6px !important;
+        min-width: 48px;
+        min-height: 52px !important;
+        padding: 4px 10px !important;
         flex: 1;
+        touch-action: manipulation;
     }
 
     .slide-progress :global(button) :global(svg) {
@@ -300,8 +301,10 @@
         }
 
         .slide-progress {
-            padding-top: 8px;
-            padding-bottom: 8px;
+            padding: 8px 8px;
+        }
+        .slide-progress :global(button) {
+            min-height: 56px !important;
         }
     }
 

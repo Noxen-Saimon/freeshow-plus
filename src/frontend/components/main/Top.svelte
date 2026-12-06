@@ -1,6 +1,8 @@
 <script lang="ts">
     import { slide } from "svelte/transition"
-    import { activeEdit, activePage, activeProfile, activeProject, activeShow, cloudSyncData, cloudUsers, dictionary, drawSettings, drawTool, os, outputDisplay, outputs, paintCache, profiles, saved, settingsTab, shows, statusIndicator } from "../../stores"
+    import { Main } from "../../../types/IPC/Main"
+    import { requestMain } from "../../IPC/main"
+    import { activeEdit, activePage, activePopup, activeProfile, activeProject, activeShow, cloudSyncData, cloudUsers, connections, dictionary, drawSettings, drawTool, os, outputDisplay, outputs, paintCache, popupData, profiles, saved, settingsTab, shows, statusIndicator } from "../../stores"
     import { getCloudUsers, syncWithCloud } from "../../utils/cloudSync"
     import { translateText } from "../../utils/language"
     import { DEFAULT_DISPLAY_NAME } from "../../utils/SocketHelper"
@@ -77,6 +79,16 @@
         settingsTab.set("files")
         activePage.set("settings")
     }
+
+    $: remoteConnectionsCount = Object.keys($connections.REMOTE || {}).length
+    $: remoteQrTitle = remoteConnectionsCount > 0 ? `Remote QR (${remoteConnectionsCount} connected)` : "Remote QR (HP)"
+
+    async function openRemoteQR() {
+        const ips = (await requestMain(Main.IP)) || ["localhost"]
+        const ip = ips[0] || "localhost"
+        popupData.set({ ip, id: "remote" })
+        activePopup.set("connect")
+    }
     function goToUser(user: { [key: string]: any }) {
         if (user.activePage) activePage.set(user.activePage as any)
         if (user.activeProject) activeProject.set(user.activeProject)
@@ -127,6 +139,12 @@
         <TopButton id="stage" />
     </span>
     <span style="width: var(--navigation-width);justify-content: flex-end;">
+        <Button class="quickRemote {remoteConnectionsCount > 0 ? 'connected' : ''}" title={remoteQrTitle} on:click={openRemoteQR}>
+            <Icon id="qr_code" size={1.3} white={remoteConnectionsCount === 0} />
+            {#if remoteConnectionsCount > 0}
+                <span class="remoteCount">{remoteConnectionsCount}</span>
+            {/if}
+        </Button>
         <Button class="quickSync {isCloudSyncing ? 'syncing' : ''} {isCloudSynced ? 'synced' : ''} {!isCloudSyncEnabled ? 'unconfigured' : ''}" title={syncButtonTitle} disabled={isCloudSyncing} on:click={handleQuickSync}>
             <Icon id={isCloudSyncing ? "loop" : isCloudSynced ? "cloud_done" : "cloud_sync"} size={1.35} white={!isCloudSyncing && !isCloudSynced} />
         </Button>
@@ -305,6 +323,35 @@
     }
     .user.isSameArea {
         box-shadow: 0 0 0 2px var(--secondary);
+    }
+
+    div :global(button.quickRemote) {
+        position: relative;
+        min-width: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    div :global(button.quickRemote.connected svg) {
+        fill: var(--secondary);
+    }
+    .remoteCount {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        min-width: 14px;
+        height: 14px;
+        padding: 0 3px;
+        border-radius: 999px;
+        background-color: var(--secondary);
+        color: var(--textInvert);
+        font-size: 0.65em;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
+        pointer-events: none;
     }
 
     div :global(button.quickSync) {

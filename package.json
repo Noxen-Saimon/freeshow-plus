@@ -36,6 +36,7 @@
         "build:servers:prod": "cross-env NODE_ENV=production node scripts/vite/createServerFiles.js",
         "build:servers:dev": "cross-env NODE_ENV=development node scripts/vite/createServerFiles.js",
         "build:electron:prod": "cross-env NODE_ENV=production tsc --p config/typescript/tsconfig.electron.prod.json",
+        "build:rust": "cargo build --manifest-path native/freeshow-rust/Cargo.toml --release && node -e \"const fs=require('fs');fs.mkdirSync('public/assets/bin',{recursive:true});fs.copyFileSync('native/freeshow-rust/target/release/freeshow_rust.dll','public/assets/bin/freeshow_rust.node')\"",
         "---RELEASE---": "",
         "prerelease": "npm run build",
         "release": "electron-builder --config config/building/electron-builder.yaml --publish always",

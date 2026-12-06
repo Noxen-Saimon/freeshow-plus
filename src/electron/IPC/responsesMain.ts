@@ -32,7 +32,8 @@ import { OutputHelper } from "../output/OutputHelper"
 import { pptToPdf } from "../output/ppt/pptToPdf"
 import { getPresentationApplications, presentationControl, startSlideshow } from "../output/ppt/presentation"
 import { setWebsiteCapture } from "../output/websiteCapture"
-import { closeServers, startServers, updateServerData } from "../servers"
+import { generateRemoteJpegNative, isRustThumbnailSupported } from "../native/rustThumbnails"
+import { closeServers, registerRemoteThumbToken, startServers, updateServerData } from "../servers"
 import { detectEncoders, setRtmpEncoderSetting } from "../streaming/encoderDetection"
 import { downloadFfmpeg, resolveFfmpegPath } from "../streaming/ffmpegManager"
 import { processAudioData, timecodeStart, timecodeStop, updateTimecodeValue } from "../timecode/timecode"
@@ -127,6 +128,14 @@ export const mainResponses: MainResponses = {
     // MEDIA
     [Main.DOES_MEDIA_EXIST]: (data) => doesMediaExist(data),
     [Main.GET_THUMBNAIL]: async (data) => await getThumbnail(data),
+    [Main.GET_REMOTE_THUMBNAIL]: async (data) => {
+        if (!data?.path || !isRustThumbnailSupported(data.path)) return null
+        const size = data.size || 640
+        const jpeg = await generateRemoteJpegNative(data.path, size, 78)
+        if (!jpeg) return null
+        const token = registerRemoteThumbToken(data.path)
+        return { dataUrl: `data:image/jpeg;base64,${jpeg.toString("base64")}`, thumbUrl: `/thumb?token=${token}&size=${size}` }
+    },
     [Main.SAVE_IMAGE]: (data) => saveImage(data),
     [Main.PDF_TO_IMAGE]: (data) => pdfToImage(data),
     [Main.READ_EXIF]: (data) => readExifData(data),

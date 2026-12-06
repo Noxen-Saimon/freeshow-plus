@@ -38,6 +38,7 @@ win:
         - "**/node_modules/openmediatransport/**"
         - "**/assets/bin/aero-peek-helper.exe"
         - "**/assets/bin/hid-input-helper.exe"
+        - "**/assets/bin/freeshow_rust.node"
     azureSignOptions:
         publisherName: Live Church Solutions
         endpoint: https://wus2.codesigning.azure.net/

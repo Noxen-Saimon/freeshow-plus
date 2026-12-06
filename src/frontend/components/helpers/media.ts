@@ -114,6 +114,10 @@ export async function getThumbnail(data: API_media) {
         path = getThumbnailPath(path, mediaSize.drawerSize)
     }
 
+    // Use native Rust JPEG thumbnail compression for fast, lightweight Remote HP previews
+    const fastThumb = await requestMain(Main.GET_REMOTE_THUMBNAIL, { path, size: 640 })
+    if (fastThumb?.dataUrl) return fastThumb.dataUrl
+
     return await toDataURL(encodeFilePath(path))
 }
 

@@ -1,3 +1,4 @@
+import crypto from "crypto"
 import { ipcMain, type IpcMainEvent } from "electron"
 import type { Response } from "express"
 import express from "express"
@@ -11,7 +12,36 @@ import { CaptureHelper } from "./capture/CaptureHelper"
 import { publishPort, unpublishPorts } from "./data/bonjour"
 import { toApp } from "./index"
 import { OutputHelper } from "./output/OutputHelper"
+import { generateRemoteJpegNative, isRustThumbnailSupported } from "./native/rustThumbnails"
 import { doesPathExist } from "./utils/files"
+
+const MAX_REMOTE_THUMB_TOKENS = 1000
+const remoteThumbPathToToken = new Map<string, string>()
+const remoteThumbTokenToPath = new Map<string, string>()
+
+export function registerRemoteThumbToken(filePath: string): string {
+    const existing = remoteThumbPathToToken.get(filePath)
+    if (existing) return existing
+
+    if (remoteThumbTokenToPath.size >= MAX_REMOTE_THUMB_TOKENS) {
+        const oldestToken = remoteThumbTokenToPath.keys().next().value
+        if (oldestToken) {
+            const oldestPath = remoteThumbTokenToPath.get(oldestToken)
+            remoteThumbTokenToPath.delete(oldestToken)
+            if (oldestPath) remoteThumbPathToToken.delete(oldestPath)
+        }
+    }
+
+    const token = crypto.randomBytes(12).toString("hex")
+    remoteThumbPathToToken.set(filePath, token)
+    remoteThumbTokenToPath.set(token, filePath)
+    return token
+}
+
+function resolveRemoteThumbToken(token: string): string | null {
+    if (!token) return null
+    return remoteThumbTokenToPath.get(token) || null
+}
 
 type ServerName = "REMOTE" | "STAGE" | "CONTROLLER" | "OUTPUT_STREAM"
 interface ServerValues {
@@ -61,6 +91,33 @@ function createServerInstance(id: ServerName) {
         if (doesPathExist(filePath)) res.sendFile(filePath)
         else res.status(404).end()
     })
+
+    if (id === "REMOTE") {
+        // Fast cached Rust JPEG thumbnail endpoint (only serves explicitly registered media tokens)
+        app.get("/thumb", async (req, res: Response) => {
+            try {
+                const token = typeof req.query.token === "string" ? req.query.token : ""
+                const filePath = resolveRemoteThumbToken(token)
+                if (!filePath || !doesPathExist(filePath)) return res.status(404).end()
+
+                const rawSize = Number(req.query.size)
+                const maxWidth = Number.isFinite(rawSize) && rawSize >= 64 ? Math.min(Math.round(rawSize), 1280) : 640
+
+                if (isRustThumbnailSupported(filePath)) {
+                    const jpeg = await generateRemoteJpegNative(filePath, maxWidth, 78)
+                    if (jpeg) {
+                        res.setHeader("Content-Type", "image/jpeg")
+                        res.setHeader("Cache-Control", "public, max-age=3600")
+                        return res.send(jpeg)
+                    }
+                }
+
+                return res.sendFile(filePath)
+            } catch {
+                return res.status(500).end()
+            }
+        })
+    }
 
     if (id === "STAGE") {
         // app.get('/show/:showId/:slideId', handleShowSlideHtmlRequest);
