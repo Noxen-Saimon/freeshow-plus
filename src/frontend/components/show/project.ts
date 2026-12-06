@@ -7,8 +7,7 @@ import { waitForPopupData } from "../../utils/popup"
 import { generateScriptureShowFromReference } from "../drawer/bible/scripture"
 import { keysToID, sortByTimeNew } from "../helpers/array"
 import { history } from "../helpers/history"
-import { getDefaultProjectName, getProjectName, shouldPromptProjectDateChoice } from "../helpers/projectName"
-import { getNextWeekdayDate } from "../helpers/time"
+import { getDefaultProjectName, getProjectName, getUpcomingSundayDate, shouldPromptProjectDateChoice } from "../helpers/projectName"
 
 export function openProject(id: string, openFirstItem: boolean = true) {
     projectView.set(false)
@@ -176,13 +175,14 @@ export function isProjectLinked(project?: Project | null, projectId?: string | n
 export async function resolveProjectBaseDate(parentFolder = "/", updater: { default_project_name?: string } = get(special)): Promise<Date | null> {
     const now = new Date()
     const template = updater?.default_project_name ?? getDefaultProjectName()
-    if (!shouldPromptProjectDateChoice(template, now)) return now
+    if (!shouldPromptProjectDateChoice(template)) return now
 
-    const sundayDate = getNextWeekdayDate(now, 0)
+    const sundayDate = getUpcomingSundayDate(now)
     const todayPreview = getProjectName(parentFolder, updater, now)
     const sundayPreview = getProjectName(parentFolder, updater, sundayDate)
+    const sundayLabel = now.getDay() === 0 ? "Untuk Minggu Depan" : "Untuk Hari Minggu"
 
-    popupData.set({ popupTitle: "Buat Project Baru", todayPreview, sundayPreview })
+    popupData.set({ popupTitle: "Buat Project Baru", todayPreview, sundayPreview, sundayLabel })
     const choice = await waitForPopupData("choose_project_date")
     if (choice === "today") return now
     if (choice === "sunday") return sundayDate

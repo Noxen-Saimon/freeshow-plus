@@ -4,10 +4,11 @@
 
     $: todayPreview = $popupData?.todayPreview || ""
     $: sundayPreview = $popupData?.sundayPreview || ""
+    $: sundayLabel = $popupData?.sundayLabel || "Untuk Hari Minggu"
 
     $: options = [
         { id: "today", name: "Pribadi (Hari Ini)", icon: "project", tip: todayPreview },
-        { id: "sunday", name: "Untuk Hari Minggu", icon: "calendar", tip: sundayPreview }
+        { id: "sunday", name: sundayLabel, icon: "calendar", tip: sundayPreview }
     ]
 
     function selectOption(id: string) {

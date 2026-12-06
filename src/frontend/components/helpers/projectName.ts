@@ -30,8 +30,14 @@ export function getDefaultProjectName(): string {
     return DEFAULT_PROJECT_NAME
 }
 
-export function shouldPromptProjectDateChoice(nameTemplate: string, now: Date = new Date()): boolean {
-    if (now.getDay() === 0) return false
+export function getUpcomingSundayDate(currentDate: Date): Date {
+    const result = new Date(currentDate)
+    const daysToAdd = currentDate.getDay() === 0 ? 7 : 7 - currentDate.getDay()
+    result.setDate(result.getDate() + daysToAdd)
+    return result
+}
+
+export function shouldPromptProjectDateChoice(nameTemplate: string): boolean {
     if (!nameTemplate || !nameTemplate.includes("{")) return false
     if (/{D[0-7]}/.test(nameTemplate)) return false
     return true

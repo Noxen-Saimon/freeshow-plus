@@ -25,8 +25,8 @@ vi.mock("../../utils/language", () => ({
     translateText: (text: string) => text
 }))
 
-import { getDefaultProjectName, getProjectName, shouldPromptProjectDateChoice } from "./projectName"
-import { dateToString, formatDateID, getDateAndTimeString, getNextWeekdayDate } from "./time"
+import { getDefaultProjectName, getProjectName, getUpcomingSundayDate, shouldPromptProjectDateChoice } from "./projectName"
+import { dateToString, formatDateID, getDateAndTimeString } from "./time"
 
 describe("projectName & Indonesian date formatting", () => {
     beforeEach(() => {
@@ -40,25 +40,21 @@ describe("projectName & Indonesian date formatting", () => {
         expect(getDefaultProjectName()).toBe("{DD}-{MM}-{YYYY}")
     })
 
-    it("generates today and upcoming Sunday project names in DD-MM-YYYY", () => {
+    it("generates today and upcoming Sunday project names in DD-MM-YYYY (including next Sunday when today is Sunday)", () => {
         const saturday = new Date(2026, 11, 5, 14, 0, 0) // Saturday, 5 Dec 2026
-        const sunday = getNextWeekdayDate(saturday, 0)
+        const sunday = new Date(2026, 11, 6, 21, 0, 0) // Sunday, 6 Dec 2026
 
         expect(getProjectName("/", {}, saturday)).toBe("05-12-2026")
+        expect(getProjectName("/", {}, getUpcomingSundayDate(saturday))).toBe("06-12-2026")
         expect(getProjectName("/", {}, sunday)).toBe("06-12-2026")
+        expect(getProjectName("/", {}, getUpcomingSundayDate(sunday))).toBe("13-12-2026")
     })
 
-    it("prompts for Pribadi vs Hari Minggu only on Mon-Sat when template uses date placeholders without D0-D7", () => {
-        const saturday = new Date(2026, 11, 5)
-        const sunday = new Date(2026, 11, 6)
-        const monday = new Date(2026, 11, 7)
-
-        expect(shouldPromptProjectDateChoice("{DD}-{MM}-{YYYY}", saturday)).toBe(true)
-        expect(shouldPromptProjectDateChoice("{DD}-{MM}-{YYYY}", monday)).toBe(true)
-        expect(shouldPromptProjectDateChoice("{DD}-{MM}-{YYYY}", sunday)).toBe(false)
-        expect(shouldPromptProjectDateChoice("{D0}-{MM}-{YYYY}", saturday)).toBe(false)
-        expect(shouldPromptProjectDateChoice("{D7}-{MM}-{YYYY}", saturday)).toBe(false)
-        expect(shouldPromptProjectDateChoice("Ibadah Pemuda", saturday)).toBe(false)
+    it("prompts for Pribadi vs Hari Minggu every day (including Sunday) when template uses date placeholders without D0-D7", () => {
+        expect(shouldPromptProjectDateChoice("{DD}-{MM}-{YYYY}")).toBe(true)
+        expect(shouldPromptProjectDateChoice("{D0}-{MM}-{YYYY}")).toBe(false)
+        expect(shouldPromptProjectDateChoice("{D7}-{MM}-{YYYY}")).toBe(false)
+        expect(shouldPromptProjectDateChoice("Ibadah Pemuda")).toBe(false)
     })
 
     it("deduplicates active projects in the same folder and ignores deleted projects", () => {
