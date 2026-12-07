@@ -213,7 +213,22 @@
 <div class="shows-container" class:has-quick-play={!tablet}>
     {#if $shows.length}
         {#if $shows.length < 10 || loadingStarted}
-            <input id="showSearch" type="text" class="input" placeholder="Search..." value={searchValue} on:input={updateTextValue} on:keydown={showSearchKeydown} on:click={select} bind:this={searchElem} />
+            <div class="search-row">
+                <input id="showSearch" type="text" class="input" placeholder="Cari lagu atau show..." value={searchValue} on:input={updateTextValue} on:keydown={showSearchKeydown} on:click={select} bind:this={searchElem} />
+                {#if searchValue}
+                    <button
+                        type="button"
+                        class="clear-search-btn"
+                        aria-label="Hapus pencarian"
+                        on:click={() => {
+                            showSearchValue.set("")
+                            searchElem?.focus()
+                        }}
+                    >
+                        <Icon id="close" size={1.1} white />
+                    </button>
+                {/if}
+            </div>
             <div class="scroll-wrap">
                 <div class="scroll show-list" bind:this={scrollElem}>
                     {#each visibleShows as show (show.id)}
@@ -334,14 +349,37 @@
         flex-shrink: 0;
     }
 
+    /* Search row */
+    .search-row {
+        position: relative;
+        display: flex;
+        align-items: center;
+        flex-shrink: 0;
+    }
+
+    .clear-search-btn {
+        position: absolute;
+        right: 10px;
+        width: 36px;
+        height: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.08);
+        cursor: pointer;
+    }
+
     /* Input field */
     .input {
+        width: 100%;
         background-color: rgb(0 0 0 / 0.2);
         color: var(--text);
-        padding: 0.75em 1em;
-        min-height: 56px;
+        padding: 0.75em 3em 0.75em 1em;
+        min-height: 52px;
         border: none;
-        font-size: 1.05em;
+        font-size: 1rem;
         border-bottom: 2px solid var(--secondary);
         box-sizing: border-box;
     }
@@ -440,39 +478,85 @@
         border-radius: 4px;
     }
 
-    /* Mobile styles */
+    /* Mobile styles - True AMOLED Stage Console */
     @media screen and (max-width: 1000px) {
+        .shows-container {
+            background-color: #000000;
+        }
+
+        .search-row {
+            padding: 10px 12px 6px;
+            background: #000000;
+        }
+
+        .clear-search-btn {
+            right: 18px;
+        }
+
         .input {
-            padding: 0.9em 1.2em;
-            min-height: 60px;
-            font-size: 1.15em;
+            padding: 0.75rem 3rem 0.75rem 1rem;
+            min-height: 48px;
+            font-size: 0.98rem;
+            background-color: #0b0e14;
+            border: 1px solid #263042;
+            border-radius: 12px;
+        }
+
+        .input:focus {
+            outline: none;
+            border-color: #f59e0b;
+            box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.22);
         }
 
         .show-list {
-            gap: 1px;
+            gap: 6px;
+            padding: 6px 12px 96px;
         }
 
         :global(.show-list) :global(button) {
-            padding: 0.7em 1.1em;
+            padding: 0.7rem 0.95rem;
             min-height: 52px;
-            font-size: 1.2em;
+            font-size: 0.96rem;
+            background-color: #0b0e14 !important;
+            border: 1px solid #1b2230 !important;
+            border-radius: 12px !important;
+        }
+
+        :global(.show-list) :global(button.active) {
+            border-color: #f59e0b !important;
+            background-color: rgba(245, 158, 11, 0.1) !important;
         }
 
         :global(.show-list) :global(button) :global(svg) {
-            width: 1.9em;
-            height: 1.9em;
+            width: 1.4em;
+            height: 1.4em;
         }
 
         .check {
-            padding: 0.5rem 1rem;
-            font-size: 0.9em;
+            padding: 0.65rem 1rem;
+            font-size: 0.88rem;
+            background-color: #0b0e14;
+            border-top: 1px solid #1b2230;
+            border-radius: 0;
         }
 
         .floating-input-container {
-            bottom: 45px; /* Positioned above quick play checkbox on mobile */
-            right: 5px;
-            max-width: calc(100% - 10px);
-            min-width: 150px;
+            bottom: 54px;
+            right: 14px;
+            max-width: calc(100% - 28px);
+        }
+
+        :global(.floating-add-button) {
+            height: 44px;
+            background: #f59e0b !important;
+            border: none !important;
+            color: #0a0c10 !important;
+            font-weight: 700 !important;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+        }
+
+        :global(.floating-add-button) :global(svg) {
+            fill: #0a0c10 !important;
         }
     }
 </style>

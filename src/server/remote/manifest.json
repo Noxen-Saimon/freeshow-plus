@@ -1,11 +1,11 @@
 {
     "$schema": "https://json.schemastore.org/web-manifest-combined.json",
-    "name": "RemoteShow",
-    "short_name": "RemoteShow",
+    "name": "FreeShow Remote",
+    "short_name": "FS Remote",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#242832",
-    "theme_color": "#242832",
+    "background_color": "#000000",
+    "theme_color": "#000000",
     "description": "A remote for FreeShow.",
     "icons": [
         {

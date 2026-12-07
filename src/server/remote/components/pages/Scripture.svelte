@@ -4,6 +4,7 @@
     import Center from "../../../common/components/Center.svelte"
     import Icon from "../../../common/components/Icon.svelte"
     import Loading from "../../../common/components/Loading.svelte"
+    import { normalizeIndonesianBibleQuery } from "../../../../frontend/components/drawer/bible/indonesianBible"
     import { keysToID } from "../../../common/util/helpers"
     import { sanitizeVerseText } from "../../../common/util/scripture"
     import { translate } from "../../util/helpers"
@@ -317,13 +318,21 @@
     // Regex for matching scripture references: "Book 3:16", "Book 3 16", "Book 3.16", "Book 3,16", "Book 1:1-3"
     const REFERENCE_REGEX = /^(.+?)\s+(\d+)(?:[:.,]\s*(\d+)|\s+(\d+))?(?:-(\d+))?/
 
-    // Find a book in the books array using normalized search with Unicode normalization
+    // Find a book in the books array using normalized search with Unicode normalization + Indonesian alias fallback
     function findBookInArray(books: any[], value: string): any {
         const normalized = normalizeBookName(value)
 
         // First try exact match
         const exactMatch = books.find((book: any) => normalizeBookName(book.name) === normalized)
         if (exactMatch) return exactMatch
+
+        // Try Indonesian 66-book alias resolution (e.g. "Yoh", "Kej", "Maz", "1 Kor")
+        const idResolved = normalizeIndonesianBibleQuery(value, { data: { books } })
+        if (idResolved) {
+            const idNorm = normalizeBookName(idResolved)
+            const idMatch = books.find((book: any) => normalizeBookName(book.name) === idNorm)
+            if (idMatch) return idMatch
+        }
 
         // Then try starts with
         const startsWithMatch = books.find((book: any) => normalizeBookName(book.name).startsWith(normalized))
@@ -1481,65 +1490,135 @@
         align-self: center;
     }
 
-    /* Tablet and mobile styles - match project sizes exactly */
+    /* Mobile styles - True AMOLED Stage Console */
     @media screen and (max-width: 1000px) {
         .header {
-            font-size: 1.2em;
-            padding: 0.6em 0;
+            height: 50px;
+            font-size: 0.98rem;
+            padding: 0 16px;
+            background-color: #0b0e14;
+            border-bottom: 1px solid #1b2230;
+        }
+
+        .header-bar {
+            height: 52px;
+            background-color: #0b0e14;
+            border-bottom: 1px solid #1b2230;
+        }
+
+        .scripture-list {
+            background-color: #000000;
+            padding: 10px 12px 72px;
         }
 
         .section-stack {
-            gap: 6px;
-            padding-right: 8px;
+            margin: 0;
+            padding-right: 0;
+            gap: 12px;
+        }
+
+        .section-card {
+            background-color: #0b0e14;
+            border: 1px solid #1f2735;
+            border-radius: 14px;
+            max-width: none;
+        }
+
+        .section-heading {
+            padding: 8px 14px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: #94a3b8;
+            background: #06080c;
+            border-bottom: 1px solid #1b2230;
         }
 
         .section-items :global(.scripture-item) {
-            padding: 0.55rem 0.85rem !important;
-            min-height: 46px !important;
-            font-size: 0.95em !important;
+            padding: 0.75rem 0.95rem !important;
+            min-height: 52px !important;
+            font-size: 0.96rem !important;
+            border-bottom: 1px solid #141a24 !important;
+        }
+
+        .section-items :global(.scripture-item:last-child) {
+            border-bottom: none !important;
         }
 
         :global(.scripture-item) :global(svg) {
-            width: 1.4em !important;
-            height: 1.4em !important;
+            width: 1.35em !important;
+            height: 1.35em !important;
+        }
+
+        .search-bar-row {
+            padding: 8px 10px;
+            background: #0b0e14;
+            border-bottom: 1px solid #1b2230;
         }
 
         .input {
-            padding: 14px 20px;
-            font-size: 1.1em;
+            padding: 12px 14px;
+            font-size: 0.98rem;
+            background-color: #000000;
+            border: 1px solid #263042;
+            border-radius: 12px;
         }
 
         .header-title {
-            font-size: 1.1em;
+            font-size: 0.96rem;
         }
 
         .header-bar.has-ref .header-title {
-            font-size: 1em;
+            font-size: 0.84rem;
+            color: #94a3b8;
         }
 
         .header-ref {
-            font-size: 0.95em;
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #f59e0b;
+        }
+
+        .search-scroll {
+            padding: 8px 12px;
+            background: #000000;
         }
 
         .verse {
-            padding: 14px;
-            font-size: 1.05em;
+            padding: 12px 14px;
+            font-size: 0.98rem;
+            background: #0b0e14;
+            border: 1px solid #1f2735 !important;
+            border-radius: 12px !important;
+        }
+
+        .controls-section {
+            background-color: #000000;
+            border-top: 1px solid #1b2230;
+            border-radius: 0;
+            padding: 8px 10px;
+            gap: 8px;
         }
 
         .navigation-buttons {
-            padding: 2px 4px;
+            padding: 0;
+            background-color: transparent;
+            gap: 8px;
+            border-radius: 0;
         }
 
         .navigation-buttons :global(button) {
-            min-height: 36px !important;
+            min-height: 48px !important;
             padding: 0.5rem 0.75rem !important;
-            font-size: 0.9em !important;
+            font-size: 0.9rem !important;
+            border-radius: 12px !important;
+            background-color: #0b0e14 !important;
+            border: 1px solid #263042 !important;
         }
 
         .controls-section .buttons :global(button) {
-            padding: 0.5rem 1rem !important;
-            font-size: 0.9em !important;
-            min-height: auto !important;
+            border-radius: 12px !important;
         }
     }
     /* Floating controls - matching main frontend FloatingInputs style */

@@ -297,14 +297,65 @@
 
     @media screen and (max-width: 1000px) {
         .scroll {
-            background-color: var(--primary) !important;
+            background-color: #000000 !important;
+            padding: 6px;
+        }
+
+        .controls-section {
+            background-color: #000000;
+            border-top: 1px solid #1b2230;
+            border-radius: 0;
+            padding: 8px 10px 8px;
+            gap: 8px;
+        }
+
+        .controls-section .buttons,
+        .controls-section :global(.clearAll) {
+            border-radius: 12px !important;
         }
 
         .slide-progress {
-            padding: 8px 8px;
+            padding: 0;
+            background-color: transparent;
+            gap: 10px;
         }
+
         .slide-progress :global(button) {
-            min-height: 56px !important;
+            min-height: 54px !important;
+            border-radius: 12px !important;
+            background-color: #0b0e14 !important;
+            border: 1px solid #263042 !important;
+        }
+
+        .slide-progress :global(button:last-of-type) {
+            background-color: #f59e0b !important;
+            border-color: #f59e0b !important;
+        }
+
+        .slide-progress :global(button:last-of-type) :global(svg) {
+            fill: #0a0c10 !important;
+        }
+
+        .slide-progress .counter {
+            color: #f4f6fa;
+            font-size: 0.92rem;
+            min-width: 52px;
+        }
+
+        .edit {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            padding: 8px 10px;
+            background: #000000;
+            border-top: 1px solid #1b2230;
+        }
+
+        .edit :global(button) {
+            min-height: 46px !important;
+            border-radius: 12px !important;
+            border: 1px solid #1f2735 !important;
+            background: #0b0e14 !important;
         }
     }
 

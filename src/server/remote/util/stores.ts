@@ -22,11 +22,13 @@ export let password = writable({
 })
 
 export let isConnected = writable(false)
+export let connectionState = writable<"connected" | "reconnecting" | "disconnected">("disconnected")
+export let quickToolsOpen = writable(false)
 export let quickPlay = writable(false)
 export let createShow: Writable<boolean | string> = writable(false)
 export let showSearchValue = writable("")
 export let showSearchResults: Writable<{ query: string; results: { id: string; match: number }[] } | null> = writable(null)
-export let activeTab = writable("shows")
+export let activeTab = writable("project")
 export let activeDrawerTab = writable("shows")
 export let activeCategory = writable("all")
 export let drawer: Writable<{ height: number; stored: number | null; autoclosed: boolean }> = writable({ height: 300, stored: null, autoclosed: false })
@@ -125,6 +127,8 @@ export const _ = {
     errors,
     password,
     isConnected,
+    connectionState,
+    quickToolsOpen,
     quickPlay,
     showSearchResults,
     activeTab,

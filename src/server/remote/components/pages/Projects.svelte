@@ -381,47 +381,83 @@
         transform: translateY(-1px);
     }
 
-    /* Mobile styles */
+    /* Mobile styles - True AMOLED Stage Console */
     @media screen and (max-width: 1000px) {
+        .container {
+            background-color: #000000;
+        }
+
         .header {
-            height: 60px;
-            font-size: 1.15em;
-            padding: 0;
+            height: 50px;
+            font-size: 0.98rem;
+            padding: 0 16px;
+            background-color: #0b0e14;
+            border-bottom: 1px solid #1b2230;
         }
 
         .project-list {
-            padding: 0 0 60px;
+            padding: 10px 12px 76px;
         }
 
         .fullTree {
-            margin: 10px 0;
-            padding-right: 12px;
+            margin: 0;
+            padding-right: 0;
+            gap: 10px;
         }
 
         .rootFolder {
             width: 100%;
-            border-radius: 0 10px 10px 0;
-            border-left: none;
+            max-width: none;
+            border-radius: 14px;
+            border: 1px solid #1f2735;
+            background-color: #0b0e14;
+        }
+
+        .title {
+            padding: 8px 14px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: #94a3b8;
+            background: #06080c;
+            border-bottom: 1px solid #1b2230;
+        }
+
+        .projectItem {
+            border-bottom: 1px solid #141a24;
+        }
+
+        .projectItem:last-child {
+            border-bottom: none;
         }
 
         .projectItem :global(button) {
-            padding: 0.3rem 0.75rem;
-            min-height: 48px;
-            font-size: 1.05em;
-        }
-
-        .projectItem :global(button) {
-            border-bottom-left-radius: 0 !important;
+            padding: 0.7rem 0.9rem;
+            min-height: 52px;
+            font-size: 0.96rem;
         }
 
         .projectItem :global(button) :global(svg) {
-            width: 1.4em;
-            height: 1.4em;
+            width: 1.35em;
+            height: 1.35em;
         }
 
         .floating-input-container {
-            bottom: 15px;
-            right: 10px;
+            bottom: 14px;
+            right: 14px;
+        }
+
+        :global(.floating-action-button) {
+            height: 46px;
+            background-color: #f59e0b !important;
+            border: none !important;
+            color: #0a0c10 !important;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
+        }
+
+        :global(.floating-action-button) :global(svg) {
+            fill: #0a0c10 !important;
         }
     }
 </style>

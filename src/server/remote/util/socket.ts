@@ -1,5 +1,5 @@
 import { io } from "socket.io-client"
-import { _get, _update } from "./stores"
+import { _get, _set, _update } from "./stores"
 import { receiver, ReceiverKey } from "./receiver"
 
 const socket = io()
@@ -9,6 +9,7 @@ export function initSocket() {
     socket.on("connect", () => {
         id = socket.id || ""
         console.log("Connected with id:", id)
+        _set("connectionState", "connected")
 
         // try accessing with saved password
         const SAVED_PASSWORD = localStorage.password
@@ -21,6 +22,22 @@ export function initSocket() {
 
         // check if there is a password!
         send("PASSWORD")
+    })
+
+    socket.on("disconnect", () => {
+        _set("connectionState", "reconnecting")
+    })
+
+    socket.on("connect_error", () => {
+        _set("connectionState", "disconnected")
+    })
+
+    socket.io.on("reconnect_attempt", () => {
+        _set("connectionState", "reconnecting")
+    })
+
+    socket.io.on("reconnect_failed", () => {
+        _set("connectionState", "disconnected")
     })
 
     socket.on("REMOTE", (msg) => {

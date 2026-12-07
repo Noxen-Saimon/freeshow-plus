@@ -4,7 +4,7 @@
     import { getFileName, removeExtension } from "../../../common/util/media"
     import { translate } from "../../util/helpers"
     import { send } from "../../util/socket"
-    import { _set, active, activeProject, activeShow, dictionary, mediaCache, project, projectsOpened, shows } from "../../util/stores"
+    import { _set, active, activeProject, activeShow, dictionary, isCleared, mediaCache, outShow, project, projectsOpened, shows } from "../../util/stores"
     import ShowButton from "../ShowButton.svelte"
     import Projects from "./Projects.svelte"
     import type { ShowList } from "../../../../types/Show"
@@ -179,7 +179,8 @@
                                             </div>
                                         {:else if showId}
                                             {@const itemShow = showData || { id: showId, name: show.name, private: false }}
-                                            <div class="show-button-wrapper" class:active={($active.type || "show") === "show" && $activeShow?.id === showId}>
+                                            {@const isItemLive = !$isCleared.all && $outShow?.id === showId}
+                                            <div class="show-button-wrapper" class:active={($active.type || "show") === "show" && $activeShow?.id === showId} class:live={isItemLive}>
                                                 <ShowButton
                                                     class="project-show-button"
                                                     on:click={(e) => {
@@ -191,6 +192,9 @@
                                                     show={itemShow}
                                                     icon={itemShow.private ? "private" : "slide"}
                                                 />
+                                                {#if isItemLive}
+                                                    <span class="live-chip">LIVE</span>
+                                                {/if}
                                             </div>
                                         {/if}
                                     {/each}
@@ -446,6 +450,9 @@
     }
 
     .show-button-wrapper {
+        position: relative;
+        display: flex;
+        align-items: center;
         padding: 0;
         margin: 0;
         background-color: transparent;
@@ -454,6 +461,19 @@
         min-height: 50px;
         width: 100%;
         border-bottom-left-radius: 0 !important;
+    }
+
+    .live-chip {
+        position: absolute;
+        right: 12px;
+        font-size: 0.65rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        color: #ffffff;
+        background: #dc2626;
+        padding: 2px 7px;
+        border-radius: 999px;
+        pointer-events: none;
     }
 
     .section-items > .show-button-wrapper:first-child,
@@ -624,50 +644,110 @@
         transform: translateY(-1px);
     }
 
-    /* Mobile styles */
+    /* Mobile styles - True AMOLED Stage Console */
     @media screen and (max-width: 1000px) {
+        .project-wrapper {
+            background-color: #000000;
+        }
+
         .header {
-            height: 60px;
-            font-size: 1.15em;
+            height: 50px;
+            font-size: 0.98rem;
+            background-color: #0b0e14;
+            border-bottom: 1px solid #1b2230;
         }
 
         .project-shows-list {
-            gap: 3px;
+            gap: 8px;
+            padding: 10px 12px 76px;
+        }
+
+        .project-sections {
+            margin: 0;
+            padding-right: 0;
+            gap: 12px;
+        }
+
+        .section-card {
+            background-color: #0b0e14;
+            border: 1px solid #1f2735;
+            border-radius: 14px;
+            max-width: none;
+        }
+
+        .section-title {
+            padding: 8px 14px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.07em;
+            color: #94a3b8;
+            background: #06080c;
+            border-bottom: 1px solid #1b2230;
         }
 
         .section-items > * {
-            height: 46px;
-            min-height: 46px;
+            min-height: 52px;
+            height: auto;
             box-sizing: border-box;
+            border-bottom: 1px solid #141a24;
+        }
+
+        .section-items > *:last-child {
+            border-bottom: none;
         }
 
         :global(.section-item-button),
         :global(.project-show-button) {
-            min-height: 46px !important;
-            height: 46px !important;
-            padding: 0.55rem 0.85rem !important;
-            font-size: 0.95em;
+            min-height: 52px !important;
+            height: auto !important;
+            padding: 0.75rem 0.95rem !important;
+            font-size: 0.96rem;
         }
 
         :global(.section-item-button) :global(svg),
         :global(.project-show-button) :global(svg) {
-            width: 1.4em;
-            height: 1.4em;
+            width: 1.35em;
+            height: 1.35em;
         }
 
         .section-item.info,
         .show-button-wrapper {
-            min-height: 46px;
-            font-size: 0.95em;
+            min-height: 52px;
+            font-size: 0.96rem;
+        }
+
+        .show-button-wrapper > :global(:not(.live-chip)) {
+            flex: 1;
+            width: 100%;
+            min-width: 0;
+        }
+
+        .show-button-wrapper > .live-chip {
+            width: auto;
+            flex: none;
         }
 
         .show-button-wrapper :global(button) {
-            padding: 0.55rem 0.85rem !important;
+            padding: 0.75rem 0.95rem !important;
+            border: none !important;
+            outline: none !important;
+            background-color: transparent !important;
+        }
+
+        .show-button-wrapper.live :global(button) {
+            padding-right: 68px !important;
         }
 
         .floating-input-container {
-            bottom: 15px;
-            right: 10px;
+            bottom: 14px;
+            right: 14px;
+        }
+
+        :global(.floating-edit-input) {
+            height: 44px;
+            background-color: #121721 !important;
+            border: 1.5px solid #2d3748 !important;
+            color: #f4f6fa !important;
         }
     }
 </style>
