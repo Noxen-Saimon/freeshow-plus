@@ -157,7 +157,7 @@ export function getThumbnailFolderPath() {
     return folderPath
 }
 
-function getThumbnailPath(filePath: string, size = 250) {
+export function getThumbnailPath(filePath: string, size = 250) {
     const folderPath = thumbnailFolderPath || getThumbnailFolderPath()
     return path.join(folderPath, `${filePathHashCode(filePath)}-${size}.png`)
 }

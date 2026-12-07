@@ -51,7 +51,10 @@
 
     <div class="rustStatus" class:active={!!rustInfo}>
         {#if rustInfo}
-            <span>Rust Engine v{rustInfo.version} Active</span>
+            <div class="rustHeader">
+                <span>Rust Engine v{rustInfo.version} Active</span>
+                <span class="rustStats">{rustInfo.indexedShows} shows · {rustInfo.indexedBibles} bibles</span>
+            </div>
             <span class="rustModules">{rustInfo.modules.join(" · ")}</span>
         {:else}
             <span>JS Fallback Mode</span>
@@ -162,16 +165,29 @@
 
     .rustStatus {
         display: inline-flex;
+        flex-direction: column;
         align-items: center;
-        gap: 8px;
+        gap: 3px;
         margin-top: 10px;
-        padding: 4px 10px;
+        padding: 6px 12px;
         border-radius: 5px;
         border: 1px solid var(--primary-lighter);
         background-color: var(--primary-darkest);
         color: var(--text);
         font-size: 0.78em;
         font-weight: 600;
+    }
+
+    .rustHeader {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .rustStats {
+        opacity: 0.75;
+        font-weight: 500;
+        font-size: 0.92em;
     }
 
     .rustStatus.active {
@@ -183,5 +199,6 @@
     .rustModules {
         opacity: 0.85;
         font-weight: 500;
+        font-size: 0.92em;
     }
 </style>

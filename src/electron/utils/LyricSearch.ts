@@ -1,34 +1,139 @@
 import { fetchRequest } from "./requests"
 import { net } from "electron"
 import type { LyricSearchResult } from "../../types/Main"
+import { cleanLyricHtmlNative, rankAndDedupeLyricsNative } from "../native/rustEngine"
 
+const PROVIDER_TIMEOUT_MS = 4500
 const lyricsSearchCache: Map<string, LyricSearchResult[]> = new Map()
+
+async function fetchTextWithTimeout(url: string, headers?: Record<string, string>, timeoutMs = PROVIDER_TIMEOUT_MS): Promise<string> {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), timeoutMs)
+    try {
+        const response = await net.fetch(url, { headers, signal: controller.signal })
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+        return await response.text()
+    } finally {
+        clearTimeout(timer)
+    }
+}
+
 export class LyricSearch {
     static search = async (artist: string, title: string): Promise<LyricSearchResult[]> => {
-        const cacheKey = artist + title
+        const cacheKey = `${artist.trim().toLowerCase()}::${title.trim().toLowerCase()}`
         if (lyricsSearchCache.has(cacheKey)) return lyricsSearchCache.get(cacheKey)!
 
-        const results = await Promise.all([LyricSearch.searchGenius(artist, title), LyricSearch.searchUltimateGuitar(artist, title), LyricSearch.searchLetras(title), LyricSearch.searchHymnary(title)])
-        const joinedResults: LyricSearchResult[] = results.flat()
+        const settled = await Promise.allSettled([
+            LyricSearch.searchLrclib(artist, title),
+            LyricSearch.searchGenius(artist, title),
+            LyricSearch.searchUltimateGuitar(artist, title),
+            LyricSearch.searchLetras(title),
+            LyricSearch.searchHymnary(title)
+        ])
 
-        lyricsSearchCache.set(cacheKey, joinedResults)
-        return joinedResults
+        const rawResults: LyricSearchResult[] = []
+        for (const outcome of settled) {
+            if (outcome.status === "fulfilled" && Array.isArray(outcome.value)) {
+                rawResults.push(...outcome.value)
+            }
+        }
+
+        const ranked = rankAndDedupeLyricsNative(
+            title,
+            artist,
+            rawResults.map((r) => ({
+                source: r.source,
+                key: r.key,
+                artist: r.artist,
+                title: r.title,
+                originalQuery: r.originalQuery || ""
+            })),
+            15
+        )
+        const finalResults: LyricSearchResult[] = ranked
+            ? ranked.map((r) => ({
+                  source: r.source as LyricSearchResult["source"],
+                  key: r.key,
+                  artist: r.artist,
+                  title: r.title,
+                  originalQuery: r.originalQuery
+              }))
+            : rawResults
+
+        if (finalResults.length) lyricsSearchCache.set(cacheKey, finalResults)
+        return finalResults
     }
 
     static get(song: LyricSearchResult) {
-        if (song.source === "Genius") return LyricSearch.getGenius(song)
+        if (song.source === "LRCLIB") return LyricSearch.getLrclib(song)
+        else if (song.source === "Genius") return LyricSearch.getGenius(song)
         else if (song.source === "Hymnary") return LyricSearch.getHymnary(song)
         else if (song.source === "Letras") return LyricSearch.getLetras(song)
         else if (song.source === "Ultimate Guitar") return LyricSearch.getUltimateGuitar(song)
         return Promise.resolve("")
     }
 
+    // LRCLIB (fast official JSON API, zero Cloudflare, great worship/Indonesian coverage)
+    private static lrclibLyricsCache = new Map<string, string>()
+
+    private static searchLrclib = async (artist: string, title: string) => {
+        try {
+            const query = artist ? `${title} ${artist}`.trim() : title.trim()
+            if (!query) return []
+            const url = `https://lrclib.net/api/search?q=${encodeURIComponent(query)}`
+            const text = await fetchTextWithTimeout(url, {
+                "User-Agent": "FreeShow-Custom/1.6.8 (https://github.com/Noxen-Saimon/freeshow-plus)",
+                Accept: "application/json"
+            })
+            const parsed = JSON.parse(text)
+            if (!Array.isArray(parsed)) return []
+
+            const results: LyricSearchResult[] = []
+            for (const item of parsed) {
+                const plain = typeof item?.plainLyrics === "string" ? item.plainLyrics.trim() : ""
+                if (!plain || item?.instrumental) continue
+                const key = String(item.id || "")
+                if (!key) continue
+                this.lrclibLyricsCache.set(key, plain)
+                results.push({
+                    source: "LRCLIB",
+                    key,
+                    artist: String(item.artistName || ""),
+                    title: String(item.trackName || ""),
+                    originalQuery: query
+                })
+                if (results.length >= 5) break
+            }
+            return results
+        } catch {
+            return []
+        }
+    }
+
+    private static getLrclib = async (song: LyricSearchResult) => {
+        try {
+            const cached = this.lrclibLyricsCache.get(song.key)
+            if (cached) return cleanLyricHtmlNative(cached, "LRCLIB") ?? cached
+
+            const text = await fetchTextWithTimeout(`https://lrclib.net/api/get/${encodeURIComponent(song.key)}`, {
+                "User-Agent": "FreeShow-Custom/1.6.8 (https://github.com/Noxen-Saimon/freeshow-plus)",
+                Accept: "application/json"
+            })
+            const item = JSON.parse(text)
+            const plain = typeof item?.plainLyrics === "string" ? item.plainLyrics : ""
+            if (!plain) return ""
+            this.lrclibLyricsCache.set(song.key, plain)
+            return cleanLyricHtmlNative(plain, "LRCLIB") ?? plain.trim()
+        } catch {
+            return ""
+        }
+    }
+
     // GENIUS
     private static geniusUrls = new Map<string, string>()
 
     private static fetchGenius = async (url: string) => {
-        const res = await net.fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36" } })
-        return res.text()
+        return await fetchTextWithTimeout(url, { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36" })
     }
 
     private static searchGenius = async (artist: string, title: string) => {
@@ -60,7 +165,12 @@ export class LyricSearch {
             if (!url) return ""
 
             const html = await this.fetchGenius(url)
-            const raw = this.matchBalancedDivs(html, 'data-lyrics-container="true"')
+            const containers = this.matchBalancedDivs(html, 'data-lyrics-container="true"')
+            const joinedRaw = containers.map(({ inner }) => inner).join("\n")
+            const rustCleaned = cleanLyricHtmlNative(joinedRaw, "Genius")
+            if (rustCleaned !== null) return rustCleaned
+
+            const raw = containers
                 .map(({ inner }) => this.matchBalancedDivs(inner, 'data-exclude-from-selection="true"').reduce((s, m) => s.replace(m.full, ""), inner))
                 .join("\n")
             return raw
@@ -104,7 +214,7 @@ export class LyricSearch {
     private static searchHymnary = async (title: string) => {
         try {
             const url = `https://hymnary.org/search?qu=%20tuneTitle%3A${encodeURIComponent(title)}%20media%3Atext%20in%3Atexts&export=csv`
-            const response = await fetchRequest(url, { timeout: 10000 })
+            const response = await fetchRequest(url, { timeout: PROVIDER_TIMEOUT_MS })
             const csv = await response.data
             if (typeof csv !== "string") return []
             const songs = LyricSearch.csvToArray(csv, ",")
@@ -121,7 +231,7 @@ export class LyricSearch {
     private static getHymnary = async (song: LyricSearchResult) => {
         try {
             const url = `https://hymnary.org/text/${song.key}`
-            const response = await fetchRequest(url, { timeout: 10000 })
+            const response = await fetchRequest(url, { timeout: PROVIDER_TIMEOUT_MS })
             const html = await response.data
             if (typeof html !== "string") return ""
             return this.getLyricFromHtml(html, /<div property=['"]text['"]>([\s\S]*?)<\/div>/g)
@@ -145,7 +255,7 @@ export class LyricSearch {
     private static searchLetras = async (title: string) => {
         try {
             const url = `https://solr.sscdn.co/letras/m1/?q=${encodeURIComponent(title)}`
-            const response = await fetchRequest(url, { timeout: 10000 })
+            const response = await fetchRequest(url, { timeout: PROVIDER_TIMEOUT_MS })
             const data = response.data
             if (typeof data !== "string") return []
             const json = JSON.parse(data.replace("LetrasSug(", "").slice(0, -2))
@@ -225,9 +335,7 @@ export class LyricSearch {
     }
 
     private static ugFetch = async (url: string) => {
-        const response = await net.fetch(url, { headers: LyricSearch.ugHeaders })
-        if (!response.ok) throw new Error(`HTTP ${response.status}`)
-        return response.text()
+        return await fetchTextWithTimeout(url, LyricSearch.ugHeaders)
     }
 
     private static searchUltimateGuitar = async (artist: string, title: string) => {
@@ -257,7 +365,11 @@ export class LyricSearch {
             const html = await LyricSearch.ugFetch(song.key)
             const store = LyricSearch.parseUGStore(html)
             const content: string = store?.store?.page?.data?.tab_view?.wiki_tab?.content
-            if (content) return LyricSearch.decodeHtmlEntities(content.replace(/(\[\/ch\]|\[\/tab\]|\[tab\]|\[ch\])/gi, "").replace(/^[ \t]+/gm, ""))
+            if (content) {
+                const rustCleaned = cleanLyricHtmlNative(content, "Ultimate Guitar")
+                if (rustCleaned !== null) return rustCleaned
+                return LyricSearch.decodeHtmlEntities(content.replace(/(\[\/ch\]|\[\/tab\]|\[tab\]|\[ch\])/gi, "").replace(/^[ \t]+/gm, ""))
+            }
             return ""
         } catch (err) {
             console.error(err)

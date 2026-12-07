@@ -7,6 +7,7 @@
     import { activeEdit, activeFocus, activePopup, activeProfile, activeProject, activeShow, activeTagFilter, categories, drawer, focusedArea, focusMode, labelsDisabled, shows, sorted, sortedShowsList } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { getAccess } from "../../../utils/profile"
+    import { searchShowsWithRustFallback } from "../../../utils/rustSearch"
     import { formatSearch, showSearch } from "../../../utils/search"
     import Icon from "../../helpers/Icon.svelte"
     import T from "../../helpers/T.svelte"
@@ -71,8 +72,9 @@
     // let scrolledToTop = ""
     let createFromSearch = false
     let lastQuery = ""
-    $: if (query !== undefined || filteredStored || $activeTagFilter) search()
-    function search() {
+    let searchRequestId = 0
+    $: if (query !== undefined || filteredStored || $activeTagFilter) void search()
+    async function search() {
         if (isTyping) return
         // don't update if drawer is closed
         // updates to this lags the editor when moving/resizing items, if many shows in list
@@ -84,9 +86,28 @@
 
         const queryChanged = query !== lastQuery
         lastQuery = query
+        const reqId = ++searchRequestId
 
         if (isSearching) {
-            filteredShows = showSearch(query, filterByTags(filteredStored, $activeTagFilter))
+            const candidateShows = filterByTags(filteredStored, $activeTagFilter)
+            const candidateMap = new Map(candidateShows.map((s) => [s.id, s]))
+
+            let nextResults: ShowList[]
+            try {
+                const rustHits = await searchShowsWithRustFallback(query, candidateShows, candidateShows.length || 500)
+                if (reqId !== searchRequestId) return
+                nextResults = []
+                for (const hit of rustHits) {
+                    const matched = candidateMap.get(hit.id)
+                    if (matched) nextResults.push({ ...matched, match: hit.match })
+                }
+            } catch {
+                if (reqId !== searchRequestId) return
+                nextResults = showSearch(query, candidateShows)
+            }
+
+            if (reqId !== searchRequestId) return
+            filteredShows = nextResults
 
             // a new query starts the keyboard selection over at the top result
             if (queryChanged) clearSearchSelection()

@@ -2,7 +2,7 @@ import fs from "fs"
 import os from "os"
 import path from "path"
 import { afterAll, describe, expect, it } from "vitest"
-import { compressZipEntriesNative, decompressZipFileNative, getRustEngineInfoNative, indexBibleNative, indexShowsNative, scanMediaFolderNative, scanShowsFolderNative, searchBibleNative, searchShowsNative } from "./rustEngine"
+import { cleanLyricHtmlNative, compressZipEntriesNative, decompressZipFileNative, getRustEngineInfoNative, indexBibleNative, indexShowsFromFolderNative, indexShowsNative, rankAndDedupeLyricsNative, scanMediaFolderNative, scanMediaTreeNative, scanShowsFolderNative, searchBibleNative, searchShowsNative, writeFilesAtomicNative } from "./rustEngine"
 
 const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "freeshow-rust-engine-"))
 
@@ -11,11 +11,11 @@ afterAll(() => {
 })
 
 describe("rustEngine native modules", () => {
-    it("reports version 0.2.0 and all 4 modules", () => {
+    it("reports version 0.3.0 and all 6 modules", () => {
         const info = getRustEngineInfoNative()
         expect(info).not.toBeNull()
-        expect(info?.version).toBe("0.2.0")
-        expect(info?.modules).toEqual(["Thumbnails", "Search", "Scanner", "ZIP"])
+        expect(info?.version).toBe("0.3.0")
+        expect(info?.modules).toEqual(["Thumbnails", "Search", "Scanner", "ZIP", "Storage", "Lyrics"])
     })
 
     it("indexes and searches shows by number, title, lyrics, archive filter, and fuzzy typo", async () => {
@@ -71,5 +71,71 @@ describe("rustEngine native modules", () => {
         expect(extracted).toHaveLength(1)
         expect(extracted?.[0]?.name).toBe("SHOWS/Test.show")
         expect(extracted?.[0]?.textContent).toBe('["id1",{"name":"Test"}]')
+    })
+
+    it("indexes shows directly from disk and scans media trees recursively", async () => {
+        const directDir = path.join(tempDir, "direct-shows")
+        const nestedMedia = path.join(tempDir, "media-root", "worship")
+        fs.mkdirSync(directDir, { recursive: true })
+        fs.mkdirSync(nestedMedia, { recursive: true })
+
+        fs.writeFileSync(
+            path.join(directDir, "Kasih Setia.show"),
+            JSON.stringify([
+                "disk-show-1",
+                {
+                    name: "Kasih Setia",
+                    category: "worship",
+                    quickAccess: { number: "NKB5", metadata: { CCLI: "55443" } },
+                    slides: { s1: { items: [{ lines: [{ text: [{ value: "Kasih setia-Mu yang kurasakan" }] }] }] } },
+                    layouts: { l1: { slides: [{ id: "s1" }] } }
+                }
+            ])
+        )
+
+        const indexed = await indexShowsFromFolderNative(directDir)
+        expect(indexed).toBe(1)
+
+        const hit = await searchShowsNative("kurasakan", [], null, 10)
+        expect(hit?.[0]?.id).toBe("disk-show-1")
+
+        fs.writeFileSync(path.join(nestedMedia, "bg.jpg"), Buffer.from([0xff, 0xd8, 0xff]))
+        const tree = await scanMediaTreeNative([path.join(tempDir, "media-root")], 2, true, ["jpg", "png"])
+        expect(tree?.some((n) => !n.isDir && n.name === "bg.jpg")).toBe(true)
+        expect(tree?.some((n) => n.isDir && n.path === nestedMedia)).toBe(true)
+    })
+
+    it("writes multiple files atomically in parallel without leftover temp files", async () => {
+        const saveDir = path.join(tempDir, "atomic-save")
+        const f1 = path.join(saveDir, "a.show")
+        const f2 = path.join(saveDir, "b.fsb")
+
+        const res = await writeFilesAtomicNative([
+            { path: f1, content: '["a",{"name":"A"}]' },
+            { path: f2, content: '["b",{"name":"B"}]' }
+        ])
+        expect(res).toHaveLength(2)
+        expect(res?.every((r) => r.ok)).toBe(true)
+        expect(fs.readFileSync(f1, "utf8")).toBe('["a",{"name":"A"}]')
+        expect(fs.readFileSync(f2, "utf8")).toBe('["b",{"name":"B"}]')
+        expect(fs.readdirSync(saveDir).some((n) => n.endsWith(".tmp"))).toBe(false)
+    })
+
+    it("ranks, deduplicates, and cleans online lyric candidates natively", () => {
+        const ranked = rankAndDedupeLyricsNative(
+            "Sampai Akhir Hidupku",
+            "JPCC Worship",
+            [
+                { source: "Ultimate Guitar", key: "ug1", artist: "JPCC Worship", title: "Sampai Akhir Hidupku (Instrumental)", originalQuery: "Sampai Akhir Hidupku" },
+                { source: "Genius", key: "g1", artist: "JPCC Worship", title: "Sampai Akhir Hidupku", originalQuery: "Sampai Akhir Hidupku" },
+                { source: "LRCLIB", key: "l1", artist: "JPCC Worship", title: "Sampai Akhir Hidupku", originalQuery: "Sampai Akhir Hidupku" }
+            ],
+            10
+        )
+        expect(ranked).toHaveLength(2)
+        expect(ranked?.[0]?.source).toBe("LRCLIB")
+
+        const cleaned = cleanLyricHtmlNative('<div data-exclude-from-selection="true">10 Contributors</div>Tuhan &amp; Raja<br/>Selamanya&#39;ku menyembah', "Genius")
+        expect(cleaned).toBe("Tuhan & Raja\nSelamanya'ku menyembah")
     })
 })

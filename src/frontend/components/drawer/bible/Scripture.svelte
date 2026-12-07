@@ -5,7 +5,7 @@
     import type { VerseReference } from "json-bible/lib/reference"
     import { onMount } from "svelte"
     import { defaultBibleBookNames } from "../../../converters/bebliaBible"
-    import { activeEdit, activeScripture, activeTriggerFunction, customScriptureBooks, notFound, openScripture, outLocked, outputs, resized, scriptureHistory, scriptureMode, scriptures, scriptureSettings, selected } from "../../../stores"
+    import { activeEdit, activeScripture, activeTriggerFunction, customScriptureBooks, notFound, openScripture, outLocked, outputs, resized, scriptureHistory, scriptureMode, scriptures, scripturesCache, scriptureSettings, selected } from "../../../stores"
     import { escapeRegExp, wait } from "../../../utils/common"
     import { translateText } from "../../../utils/language"
     import { getNormalizedKey } from "../../../utils/shortcuts"
@@ -22,6 +22,7 @@
     import TextInput from "../../inputs/TextInput.svelte"
     import Loader from "../../main/Loader.svelte"
     import Center from "../../system/Center.svelte"
+    import { searchLocalBibleWithRust } from "../../../utils/rustSearch"
     import { bookSearchWithIndonesianFallback } from "./indonesianBible"
     import { createScriptureShow, formatBibleText, getShortBibleName, getVerseIdParts, getVersePartLetter, joinRange, loadJsonBible, moveSelection, outputIsScripture, playScripture, sanitizeVerseText, scriptureRangeSelect, sortScriptureSelection, splitText, swapPreviewBible } from "./scripture"
 
@@ -827,15 +828,37 @@
         searchInBible()
     }
 
+    let contentSearchRequestId = 0
     async function searchInBible() {
         if (contentSearchValue.length < 3) {
             contentSearchResults = null
             return
         }
 
+        const reqId = ++contentSearchRequestId
         try {
+            // Fast path: Rust parallel full-text index for local Bibles
+            const localBibleId = previewBibleId || activeScriptureId
+            const localBibleData = !isApi && localBibleId ? $scripturesCache[localBibleId] : null
+            if (localBibleData?.books) {
+                const rustHits = await searchLocalBibleWithRust(localBibleId, localBibleData, contentSearchValue, null, 200)
+                if (reqId !== contentSearchRequestId) return
+                if (rustHits !== null) {
+                    contentSearchResults = rustHits.map((h) => ({
+                        book: h.book,
+                        chapter: h.chapter,
+                        reference: h.referenceFull,
+                        verse: {
+                            number: h.verse,
+                            text: h.verseText
+                        }
+                    })) as unknown as VerseReference[]
+                    return
+                }
+            }
+
             const result = await currentBibleData?.bibleData?.textSearch(contentSearchValue)
-            if (!result) return
+            if (reqId !== contentSearchRequestId || !result) return
 
             contentSearchResults = result
         } catch (err) {

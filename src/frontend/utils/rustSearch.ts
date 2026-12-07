@@ -10,6 +10,18 @@ let syncTimer: ReturnType<typeof setTimeout> | null = null
 let watcherStarted = false
 const indexedBibleIds = new Set<string>()
 
+export async function indexShowsFromDiskToRust(): Promise<number | null> {
+    try {
+        const count = await requestMain(Main.RUST_INDEX_SHOWS_FROM_DISK)
+        if (typeof count === "number" && count > 0) {
+            rustShowsIndexed = true
+        }
+        return count
+    } catch {
+        return null
+    }
+}
+
 export async function syncShowsToRustIndex(): Promise<number | null> {
     try {
         const allShows = get(shows) || {}
@@ -49,9 +61,25 @@ export function initRustSearchSync() {
     if (watcherStarted) return
     watcherStarted = true
 
-    shows.subscribe(() => scheduleRustIndexSync())
-    textCache.subscribe(() => scheduleRustIndexSync())
-    scheduleRustIndexSync()
+    // Direct parallel disk index at startup avoids shipping all lyrics over IPC
+    void indexShowsFromDiskToRust()
+
+    let initializedShows = false
+    let initializedText = false
+    shows.subscribe(() => {
+        if (!initializedShows) {
+            initializedShows = true
+            return
+        }
+        scheduleRustIndexSync()
+    })
+    textCache.subscribe(() => {
+        if (!initializedText) {
+            initializedText = true
+            return
+        }
+        scheduleRustIndexSync()
+    })
 }
 
 export async function searchShowsWithRustFallback(query: string, allShows: ShowList[], limit = 500): Promise<{ id: string; match: number }[]> {

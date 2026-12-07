@@ -2,7 +2,7 @@ import path from "path"
 import { ToMain } from "../../types/IPC/ToMain"
 import type { Show, Shows, TrimmedShow, TrimmedShows } from "../../types/Show"
 import { sendToMain } from "../IPC/main"
-import { scanShowsFolderNative } from "../native/rustEngine"
+import { indexShowsFromFolderNative, scanShowsFolderNative } from "../native/rustEngine"
 import { deleteFile, getDataFolderPath, parseShow, readFile, readFileAsync, readFolder, readFolderAsync, renameFileAsync } from "./files"
 
 export function getAllShows() {
@@ -135,6 +135,7 @@ export async function refreshAllShows() {
         }
 
         if (Object.keys(rustShows).length) sendToMain(ToMain.REFRESH_SHOWS2, rustShows)
+        void indexShowsFromFolderNative(showsPath)
         return
     }
 

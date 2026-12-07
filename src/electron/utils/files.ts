@@ -15,8 +15,10 @@ import type { Project } from "../../types/Projects"
 import type { Item, Show, TrimmedShows } from "../../types/Show"
 import { imageExtensions, mimeTypes, videoExtensions } from "../data/media"
 import { _store, appDataPath, config, getStore, setStore, setStoreValue } from "../data/store"
-import { createThumbnail, doesMediaExist, filePathHashCode } from "../data/thumbnails"
+import { createThumbnail, doesMediaExist, filePathHashCode, getThumbnailPath } from "../data/thumbnails"
 import { sendMain, sendToMain } from "../IPC/main"
+import { generateThumbnailsBatchNative, scanMediaTreeNative, type RustThumbnailBatchItem } from "../native/rustEngine"
+import { isRustThumbnailSupported } from "../native/rustThumbnails"
 import { mainWindow, setAutoProfile } from "./../index"
 import { getAllShows, trimShow } from "./shows"
 
@@ -484,6 +486,85 @@ export async function readFolderContent(data: { path: string | string[]; depth?:
 
     if (!Array.isArray(data.path)) data.path = [data.path]
     if (data.depth === undefined) data.depth = 0
+
+    // Fast path: recursive multi-core Rust directory walker + batch raster thumbnail generation
+    const allMediaExtensions = [...imageExtensions, ...videoExtensions]
+    const nativeNodes = await scanMediaTreeNative(data.path, data.depth, !!data.captureFolderContent, allMediaExtensions)
+    if (nativeNodes !== null) {
+        const rustThumbBatch: RustThumbnailBatchItem[] = []
+        const captureCountByFolder = new Map<string, number>()
+
+        for (const node of nativeNodes) {
+            if (node.isDir) {
+                folderContent.set(node.path, {
+                    isFolder: true,
+                    path: node.path,
+                    name: node.name,
+                    files: node.files || [],
+                    noMedia: node.noMedia ? true : undefined
+                })
+                continue
+            }
+
+            let thumbnailPath = ""
+            const ext = node.extension
+            const mediaFile = isMedia(ext)
+            let needsThumb = false
+
+            if (data.captureFolderContent && node.depth === 1 && mediaFile) {
+                const parentDir = path.dirname(node.path)
+                const seenCount = captureCountByFolder.get(parentDir) || 0
+                if (seenCount < 4) {
+                    captureCountByFolder.set(parentDir, seenCount + 1)
+                    needsThumb = true
+                }
+            } else if (data.generateThumbnails && node.depth === 0 && mediaFile) {
+                needsThumb = true
+            }
+
+            if (needsThumb) {
+                if (isRustThumbnailSupported(node.path)) {
+                    thumbnailPath = getThumbnailPath(node.path, 250)
+                    rustThumbBatch.push({ inputPath: node.path, outputPath: thumbnailPath, maxWidth: 250 })
+                } else {
+                    try {
+                        thumbnailPath = createThumbnail(node.path)
+                    } catch (err) {
+                        console.error("Thumbnail creation failed:", err)
+                    }
+                }
+            }
+
+            const mtime = new Date(node.modifiedMs)
+            const ctime = new Date(node.createdMs || node.modifiedMs)
+            const stats = {
+                size: node.size,
+                mtimeMs: node.modifiedMs,
+                ctimeMs: node.createdMs || node.modifiedMs,
+                birthtimeMs: node.createdMs || node.modifiedMs,
+                mtime,
+                ctime,
+                birthtime: ctime,
+                isDirectory: () => false,
+                isFile: () => true
+            } as unknown as Stats
+
+            folderContent.set(node.path, {
+                isFolder: false,
+                path: node.path,
+                name: node.name,
+                thumbnailPath,
+                stats
+            })
+        }
+
+        if (rustThumbBatch.length) {
+            // Fire parallel rayon thumbnail generation in background so folder list renders immediately
+            void generateThumbnailsBatchNative(rustThumbBatch)
+        }
+
+        return Object.fromEntries(folderContent)
+    }
 
     await asyncPool(8, data.path, async (folderPath) => {
         const stats = await getFileStatsAsync(folderPath)

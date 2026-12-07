@@ -1,4 +1,3 @@
-import type { Bible } from "json-bible/lib/Bible"
 import path from "path"
 import type { Main } from "../../types/IPC/Main"
 import { ToMain } from "../../types/IPC/ToMain"
@@ -9,6 +8,7 @@ import { startBackup } from "../data/backup"
 import { defaultSettings, defaultSyncedSettings } from "../data/defaults"
 import { _store, safeStoreSet } from "../data/store"
 import { sendMain, sendToMain } from "../IPC/main"
+import { writeFilesAtomicNative, type RustAtomicFileWrite } from "../native/rustEngine"
 import { deleteFile, doesPathExist, getDataFolderPath, parseShow, readFile, writeFile } from "../utils/files"
 import { checkIfMatching, clone, wait } from "../utils/helpers"
 import { renameShows } from "../utils/shows"
@@ -69,28 +69,59 @@ async function saveData(data: SaveData) {
         if (reset) sendMain(key as Main, newData)
     }
 
-    // scriptures
+    // Collect scripture (.fsb) and show (.show) writes in a single JSON serialization pass
+    const pendingWrites: (RustAtomicFileWrite & { id: string })[] = []
+
     const scriptureFolderPath = getDataFolderPath("scriptures")
-    if (data.scripturesCache) Object.entries(data.scripturesCache).forEach(saveScripture)
-    function saveScripture([id, value]: [string, Bible]) {
-        if (!value || !isValidJSON(value)) return
-        const filePath: string = path.join(scriptureFolderPath, value.name + ".fsb")
-        writeFile(filePath, JSON.stringify([id, value]), id)
+    if (data.scripturesCache) {
+        for (const [id, value] of Object.entries(data.scripturesCache)) {
+            if (!value) continue
+            const serialized = safeStringify([id, value])
+            if (!serialized) continue
+            pendingWrites.push({
+                id,
+                path: path.join(scriptureFolderPath, value.name + ".fsb"),
+                content: serialized
+            })
+        }
     }
 
     const showsPath = getDataFolderPath("shows")
-    // rename shows
+    // rename shows before writing updated show contents
     if (data.renamedShows) {
         const renamedShows = data.renamedShows.filter(({ id }: { id: string }) => !data.deletedShows?.find((a) => a.id === id))
         await renameShows(renamedShows, showsPath)
     }
 
-    // shows
-    if (data.showsCache) Object.entries(data.showsCache).forEach(saveShow)
-    function saveShow([id, value]: [string, any]) {
-        if (!value || !isValidJSON(value)) return
-        const filePath: string = path.join(showsPath, String(value.name || id) + ".show")
-        writeFile(filePath, JSON.stringify([id, value]), id)
+    if (data.showsCache) {
+        for (const [id, value] of Object.entries(data.showsCache)) {
+            if (!value) continue
+            const serialized = safeStringify([id, value])
+            if (!serialized) continue
+            pendingWrites.push({
+                id,
+                path: path.join(showsPath, String(value.name || id) + ".show"),
+                content: serialized
+            })
+        }
+    }
+
+    if (pendingWrites.length) {
+        const rustResults = await writeFilesAtomicNative(pendingWrites.map(({ path: filePath, content }) => ({ path: filePath, content })))
+        if (rustResults === null) {
+            for (const item of pendingWrites) {
+                writeFile(item.path, item.content, item.id)
+            }
+        } else {
+            const failedPaths = new Set(rustResults.filter((r) => !r.ok).map((r) => r.path))
+            if (failedPaths.size) {
+                for (const item of pendingWrites) {
+                    if (failedPaths.has(item.path)) {
+                        writeFile(item.path, item.content, item.id)
+                    }
+                }
+            }
+        }
     }
 
     // delete shows
@@ -120,11 +151,14 @@ async function saveData(data: SaveData) {
     if (!reset) sendToMain(ToMain.SAVE2, { closeWhenFinished: data.closeWhenFinished, customTriggers: data.customTriggers })
 }
 
-function isValidJSON(object: any) {
+function safeStringify(value: unknown): string | null {
     try {
-        JSON.stringify(object)
-        return true
+        return JSON.stringify(value)
     } catch {
-        return false
+        return null
     }
+}
+
+function isValidJSON(object: any) {
+    return safeStringify(object) !== null
 }
