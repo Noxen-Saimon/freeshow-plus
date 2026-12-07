@@ -97,6 +97,11 @@ export enum Main {
     DOES_MEDIA_EXIST = "DOES_MEDIA_EXIST",
     GET_THUMBNAIL = "GET_THUMBNAIL",
     GET_REMOTE_THUMBNAIL = "GET_REMOTE_THUMBNAIL",
+    RUST_ENGINE_INFO = "RUST_ENGINE_INFO",
+    RUST_INDEX_SHOWS = "RUST_INDEX_SHOWS",
+    RUST_SEARCH_SHOWS = "RUST_SEARCH_SHOWS",
+    RUST_INDEX_BIBLE = "RUST_INDEX_BIBLE",
+    RUST_SEARCH_BIBLE = "RUST_SEARCH_BIBLE",
     SAVE_IMAGE = "SAVE_IMAGE",
     PDF_TO_IMAGE = "PDF_TO_IMAGE",
     READ_EXIF = "READ_EXIF",
@@ -326,6 +331,12 @@ export interface MainSendPayloads {
     [Main.AI_SETUP]: AiSetupOptions
     [Main.AI_SET_KEY]: { providerId: AIProviderId; key: string }
     [Main.AI_LLM_COMPLETE]: { providerId: AIProviderId; model: string; options: { systemPrompt?: string; prompt: string; jsonSchema?: any; temperature?: number; maxTokens?: number } }
+    // Rust Engine
+    [Main.RUST_ENGINE_INFO]: undefined
+    [Main.RUST_INDEX_SHOWS]: { entries: { id: string; name: string; category?: string | null; number?: string | null; ccli?: string | null; lyrics?: string | null }[] }
+    [Main.RUST_SEARCH_SHOWS]: { query: string; archivedCategories?: string[]; activeSubTab?: string | null; limit?: number }
+    [Main.RUST_INDEX_BIBLE]: { bibleId: string; verses: { book: number; bookName: string; chapter: number; verse: number; text: string }[] }
+    [Main.RUST_SEARCH_BIBLE]: { bibleId: string; query: string; bookFilter?: number | null; limit?: number }
 }
 
 export interface MainReturnPayloads {
@@ -444,6 +455,12 @@ export interface MainReturnPayloads {
     [Main.AI_SETUP]: Promise<boolean>
     [Main.AI_SET_KEY]: Promise<boolean>
     [Main.AI_LLM_COMPLETE]: Promise<{ text: string; error?: string; code?: string; retryAfter?: number }>
+    // Rust Engine
+    [Main.RUST_ENGINE_INFO]: { version: string; modules: string[]; indexedShows: number; indexedBibles: number } | null
+    [Main.RUST_INDEX_SHOWS]: Promise<number | null>
+    [Main.RUST_SEARCH_SHOWS]: Promise<{ id: string; score: number }[] | null>
+    [Main.RUST_INDEX_BIBLE]: Promise<number | null>
+    [Main.RUST_SEARCH_BIBLE]: Promise<{ book: number; chapter: number; verse: number; reference: string; referenceFull: string; verseText: string }[] | null>
 }
 
 ///////////

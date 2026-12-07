@@ -1,58 +1,7 @@
-import fs from "fs"
 import path from "path"
-
-interface RustNativeModule {
-    generateImageThumbnail: (inputPath: string, outputPath: string, maxWidth: number) => Promise<boolean>
-    generateRemoteJpegBuffer: (inputPath: string, maxWidth: number, quality?: number) => Promise<Buffer>
-}
+import { loadRustAddon } from "./rustEngine"
 
 export const RUST_IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "jfif", "png", "webp", "bmp", "gif", "tif", "tiff", "ico"])
-
-let nativeAddon: RustNativeModule | null | undefined
-
-function getCandidatePaths(): string[] {
-    const candidates: string[] = []
-
-    if (process.versions?.electron) {
-        try {
-            // eslint-disable-next-line @typescript-eslint/no-var-requires
-            const { app } = require("electron")
-            if (app?.getAppPath) {
-                const appPath: string = app.getAppPath()
-                const unpacked = path.join(appPath, "public", "assets", "bin", "freeshow_rust.node").replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`)
-                candidates.push(unpacked)
-            }
-        } catch {
-            // Running outside Electron main context
-        }
-    }
-
-    candidates.push(path.resolve(__dirname, "../../../public/assets/bin/freeshow_rust.node"))
-    candidates.push(path.join(process.cwd(), "public", "assets", "bin", "freeshow_rust.node"))
-
-    return candidates
-}
-
-function loadNativeAddon(): RustNativeModule | null {
-    if (nativeAddon !== undefined) return nativeAddon
-
-    for (const candidate of getCandidatePaths()) {
-        try {
-            if (!fs.existsSync(candidate)) continue
-            // eslint-disable-next-line @typescript-eslint/no-var-requires
-            const loaded = require(candidate) as RustNativeModule
-            if (typeof loaded?.generateImageThumbnail === "function" && typeof loaded?.generateRemoteJpegBuffer === "function") {
-                nativeAddon = loaded
-                return nativeAddon
-            }
-        } catch (err) {
-            console.warn("Failed to load freeshow_rust.node from", candidate, err)
-        }
-    }
-
-    nativeAddon = null
-    return null
-}
 
 export function isRustThumbnailSupported(filePath: string): boolean {
     if (typeof filePath !== "string" || !filePath) return false
@@ -63,7 +12,7 @@ export function isRustThumbnailSupported(filePath: string): boolean {
 export async function generateImageThumbnailNative(inputPath: string, outputPath: string, maxWidth: number): Promise<boolean> {
     if (!isRustThumbnailSupported(inputPath)) return false
 
-    const addon = loadNativeAddon()
+    const addon = loadRustAddon()
     if (!addon) return false
 
     try {
@@ -78,7 +27,7 @@ export async function generateImageThumbnailNative(inputPath: string, outputPath
 export async function generateRemoteJpegNative(inputPath: string, maxWidth = 640, quality = 78): Promise<Buffer | null> {
     if (!isRustThumbnailSupported(inputPath)) return null
 
-    const addon = loadNativeAddon()
+    const addon = loadRustAddon()
     if (!addon) return null
 
     try {

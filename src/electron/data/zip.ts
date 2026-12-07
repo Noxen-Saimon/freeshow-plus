@@ -5,12 +5,49 @@ import yauzl from "yauzl"
 import yazl from "yazl"
 import { ToMain } from "../../types/IPC/ToMain"
 import { sendToMain } from "../IPC/main"
+import { compressZipEntriesNative, decompressZipFileNative, type RustZipInputEntry } from "../native/rustEngine"
 import { createFolder, getExtension } from "../utils/files"
 
 // https://www.npmjs.com/package/yazl (compression)
 // https://www.npmjs.com/package/yauzl (decompression)
 
-export function compressToZip(entries: { name: string; content?: Buffer | string; filePath?: string }[], outputPath: string): Promise<void> {
+export async function compressToZip(entries: { name: string; content?: Buffer | string; filePath?: string }[], outputPath: string): Promise<void> {
+    const nativeEntries: RustZipInputEntry[] = []
+    for (const entry of entries) {
+        try {
+            if (entry.filePath) {
+                const stats = fs.statSync(entry.filePath, { throwIfNoEntry: false })
+                if (!stats?.isFile()) {
+                    console.error(`Skipped file in zip: ${entry.name} (${entry.filePath})`)
+                    continue
+                }
+                nativeEntries.push({ name: entry.name, filePath: entry.filePath })
+                continue
+            }
+
+            if (entry.content !== undefined && entry.content !== null) {
+                const buffer = typeof entry.content === "string" ? Buffer.from(entry.content, "utf-8") : entry.content
+                nativeEntries.push({ name: entry.name, content: buffer })
+                continue
+            }
+
+            console.error(`Skipped empty zip entry: ${entry.name}`)
+        } catch (err) {
+            console.error(`Error preparing zip entry: ${entry.name}`, err)
+        }
+    }
+
+    // Try async Rust ZIP compression first; propagate real I/O errors and clean up partial archive
+    try {
+        const rustResult = await compressZipEntriesNative(nativeEntries, outputPath)
+        if (rustResult === true) return
+    } catch (err) {
+        fs.rmSync(outputPath, { force: true })
+        sendToMain(ToMain.ALERT, `Failed to create zip file: ${outputPath}`)
+        throw err
+    }
+
+    // Fallback to yazl if native addon is unavailable
     return new Promise((resolve, reject) => {
         const zipfile = new yazl.ZipFile()
         const writeStream = fs.createWriteStream(outputPath)
@@ -106,6 +143,23 @@ export async function decompressZip(files: string[], asBuffer = false, options?:
 }
 
 export async function decompressZipStream(file: string, asBuffer = false, options?: DecompressStreamOptions): Promise<{ content: Buffer | string; name: string; extension: string }[]> {
+    // Fast path using async Rust ZIP decompression when caller doesn't use a dynamic per-entry stream callback
+    if (!options?.getOutputPath) {
+        try {
+            const rustEntries = await decompressZipFileNative(file, undefined, asBuffer)
+            if (rustEntries !== null) {
+                return rustEntries.map((entry) => ({
+                    name: entry.name,
+                    extension: entry.extension,
+                    content: entry.writtenPath ?? entry.textContent ?? entry.bufferContent ?? ""
+                }))
+            }
+        } catch (err) {
+            // Fall through to yauzl so encrypted archive alerts & edge cases keep identical behavior
+            console.warn("Rust ZIP decompress fallback to yauzl:", file, err)
+        }
+    }
+
     return new Promise((resolve, reject) => {
         const data: { content: Buffer | string; name: string; extension: string }[] = []
         let hasFinished = false
@@ -290,11 +344,11 @@ export function getZipModifiedDates(filePath: string): Promise<{ [key: string]: 
     })
 }
 
-export function isZip(path: string): Promise<boolean> {
+export function isZip(zipFilePath: string): Promise<boolean> {
     const initialBuffer = Buffer.alloc(4)
 
     return new Promise((resolve) => {
-        fs.open(path, "r", (openError, fd) => {
+        fs.open(zipFilePath, "r", (openError, fd) => {
             if (openError) {
                 console.error(openError)
                 resolve(false)

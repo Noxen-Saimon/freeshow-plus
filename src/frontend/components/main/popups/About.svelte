@@ -1,8 +1,21 @@
 <script lang="ts">
+    import { onMount } from "svelte"
+    import { Main } from "../../../../types/IPC/Main"
+    import { requestMain } from "../../../IPC/main"
     import { activePopup, version } from "../../../stores"
     import T from "../../helpers/T.svelte"
     import Link from "../../inputs/Link.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
+
+    let rustInfo: { version: string; modules: string[]; indexedShows: number; indexedBibles: number } | null = null
+
+    onMount(async () => {
+        try {
+            rustInfo = await requestMain(Main.RUST_ENGINE_INFO)
+        } catch {
+            rustInfo = null
+        }
+    })
 
     const assets: { name: string; url: string; title?: string }[] = [
         { name: "CMG Sans (Custom font)", url: "https://www.churchmotiongraphics.com/cmg-sans/" },
@@ -35,6 +48,15 @@
             <T id="about.check_updates" />
         </MaterialButton>
     </p>
+
+    <div class="rustStatus" class:active={!!rustInfo}>
+        {#if rustInfo}
+            <span>Rust Engine v{rustInfo.version} Active</span>
+            <span class="rustModules">{rustInfo.modules.join(" · ")}</span>
+        {:else}
+            <span>JS Fallback Mode</span>
+        {/if}
+    </div>
 
     <!-- <p>
         <Link url="https://churchapps.org/">ChurchApps</Link>
@@ -136,5 +158,30 @@
         font-size: 0.85em;
         font-weight: 600;
         vertical-align: baseline;
+    }
+
+    .rustStatus {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 10px;
+        padding: 4px 10px;
+        border-radius: 5px;
+        border: 1px solid var(--primary-lighter);
+        background-color: var(--primary-darkest);
+        color: var(--text);
+        font-size: 0.78em;
+        font-weight: 600;
+    }
+
+    .rustStatus.active {
+        border-color: #14532d;
+        background-color: #07190d;
+        color: #4ade80;
+    }
+
+    .rustModules {
+        opacity: 0.85;
+        font-weight: 500;
     }
 </style>

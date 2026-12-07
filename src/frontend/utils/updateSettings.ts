@@ -10,6 +10,7 @@ import { initAudioRouting } from "../audio/routing/audioRoutingInit"
 import { clone, keysToID } from "../components/helpers/array"
 import { checkFFmpeg, checkWindowCapture, setOutput, startScene, toggleOutputs } from "../components/helpers/output"
 import { migrateOutputsRtmp } from "../components/helpers/rtmpDestinations"
+import { initRustSearchSync } from "./rustSearch"
 import { defaultThemes } from "../components/settings/tabs/defaultThemes"
 import { sendMain } from "../IPC/main"
 import {
@@ -180,13 +181,20 @@ export function updateSettings(data: any) {
     // theme
     let currentTheme = get(themes)[data.theme]
     if (currentTheme?.colors) {
-        // update colors (pre 0.9.2 or 1.4.9)
+        // migrate untouched default themes (pre 0.9.2, pre 1.4.9, or classic slate-magenta) to Pitch-Black Matte
         const pre092 = currentTheme.colors.secondary?.toLowerCase() === "#e6349c"
         const pre149 = currentTheme.colors.primary?.toLowerCase() === "#292c36"
-        if (data.theme === "default" && (pre092 || pre149)) {
+        const prePitchBlack = currentTheme.colors.primary?.toLowerCase() === "#242832" && currentTheme.colors.secondary?.toLowerCase() === "#f0008c"
+        if (data.theme === "default" && (pre092 || pre149 || prePitchBlack)) {
             themes.update((a) => {
                 a.default = clone(defaultThemes.default)
+                if (!a.classic) a.classic = clone(defaultThemes.classic)
                 currentTheme = a.default
+                return a
+            })
+        } else if (!get(themes).classic) {
+            themes.update((a) => {
+                a.classic = clone(defaultThemes.classic)
                 return a
             })
         }
@@ -198,6 +206,7 @@ export function updateSettings(data: any) {
     // loadShows(Object.keys(get(shows)))
 
     loaded.set(true)
+    initRustSearchSync()
 
     window.api.send("LOADED")
 }

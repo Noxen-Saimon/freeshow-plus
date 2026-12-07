@@ -9,6 +9,27 @@ export const defaultThemes: { [key: string]: Themes } = {
             size: "1em"
         },
         colors: {
+            primary: "#0a0a0a",
+            "primary-lighter": "#1c1c1c",
+            "primary-darker": "#050505",
+            "primary-darkest": "#000000",
+            text: "#f2f2f2",
+            textInvert: "#000000",
+            "secondary-text": "#000000",
+            secondary: "#f59e0b",
+            "secondary-opacity": "rgba(245, 158, 11, 0.35)",
+            hover: "#141414",
+            focus: "#1e1e1e"
+        }
+    },
+    classic: {
+        name: "FreeShow Classic",
+        default: true,
+        font: {
+            family: "",
+            size: "1em"
+        },
+        colors: {
             primary: "#242832",
             "primary-lighter": "#2f3542",
             "primary-darker": "#191923",

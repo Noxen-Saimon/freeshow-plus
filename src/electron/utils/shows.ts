@@ -2,6 +2,7 @@ import path from "path"
 import { ToMain } from "../../types/IPC/ToMain"
 import type { Show, Shows, TrimmedShow, TrimmedShows } from "../../types/Show"
 import { sendToMain } from "../IPC/main"
+import { scanShowsFolderNative } from "../native/rustEngine"
 import { deleteFile, getDataFolderPath, parseShow, readFile, readFileAsync, readFolder, readFolderAsync, renameFileAsync } from "./files"
 
 export function getAllShows() {
@@ -105,10 +106,39 @@ export function deleteShowsNotIndexed(data: { shows: TrimmedShows }) {
     return { deleted }
 }
 
-export function refreshAllShows() {
+function safeParseJson<T>(raw: string, fallback: T): T {
+    try {
+        return JSON.parse(raw) as T
+    } catch {
+        return fallback
+    }
+}
+
+export async function refreshAllShows() {
     const showsPath = getDataFolderPath("shows")
 
-    // list all shows in folder
+    // Try parallel multi-core Rust scanner off the main thread first
+    const nativeScanned = await scanShowsFolderNative(showsPath)
+    if (nativeScanned !== null) {
+        const rustShows: TrimmedShows = {}
+        for (const item of nativeScanned) {
+            const trimmed: TrimmedShow = {
+                name: item.name,
+                category: item.category ?? null,
+                timestamps: safeParseJson(item.timestampsJson, { created: 0, modified: null, used: null }),
+                quickAccess: safeParseJson(item.quickAccessJson, {})
+            }
+            if (item.origin) trimmed.origin = item.origin
+            if (item.isPrivate) trimmed.private = true
+            if (item.isLocked) trimmed.locked = true
+            rustShows[item.id] = trimmed
+        }
+
+        if (Object.keys(rustShows).length) sendToMain(ToMain.REFRESH_SHOWS2, rustShows)
+        return
+    }
+
+    // Fallback to original JS scanner if native addon is unavailable
     const filesInFolder: string[] = readFolder(showsPath)
     if (!filesInFolder.length) return
 
@@ -135,7 +165,23 @@ const BATCH_SIZE = 100
 export async function getEmptyShows(data: { cached: Shows }) {
     const showsPath = getDataFolderPath("shows")
 
-    // list all shows in folder
+    // Fast path using parallel Rust scanner
+    const nativeScanned = await scanShowsFolderNative(showsPath)
+    if (nativeScanned !== null) {
+        const rustEmptyShows: { id: string; name: string }[] = []
+        for (const item of nativeScanned) {
+            const cached = data.cached?.[item.id]
+            if (cached) {
+                const isEmpty = !showHasLayoutContent(cached) && !getShowTextContent(cached).trim()
+                if (isEmpty) rustEmptyShows.push({ id: item.id, name: cached.name || item.name })
+            } else if (!item.hasContent) {
+                rustEmptyShows.push({ id: item.id, name: item.name })
+            }
+        }
+        return rustEmptyShows
+    }
+
+    // Fallback to JS batch reader
     const filesInFolder: string[] = await readFolderAsync(showsPath)
     if (!filesInFolder.length) return []
 

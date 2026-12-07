@@ -32,6 +32,7 @@ import { OutputHelper } from "../output/OutputHelper"
 import { pptToPdf } from "../output/ppt/pptToPdf"
 import { getPresentationApplications, presentationControl, startSlideshow } from "../output/ppt/presentation"
 import { setWebsiteCapture } from "../output/websiteCapture"
+import { getRustEngineInfoNative, indexBibleNative, indexShowsNative, searchBibleNative, searchShowsNative } from "../native/rustEngine"
 import { generateRemoteJpegNative, isRustThumbnailSupported } from "../native/rustThumbnails"
 import { closeServers, registerRemoteThumbToken, startServers, updateServerData } from "../servers"
 import { detectEncoders, setRtmpEncoderSetting } from "../streaming/encoderDetection"
@@ -309,7 +310,13 @@ export const mainResponses: MainResponses = {
     [Main.AI_GET_STATUS]: (data) => aiGetModelStatus(data),
     [Main.AI_SETUP]: (data) => aiHandleLocalSetup(data),
     [Main.AI_SET_KEY]: (data) => setAiKey(data),
-    [Main.AI_LLM_COMPLETE]: (data) => completeLLM(data)
+    [Main.AI_LLM_COMPLETE]: (data) => completeLLM(data),
+    // Rust Engine
+    [Main.RUST_ENGINE_INFO]: () => getRustEngineInfoNative(),
+    [Main.RUST_INDEX_SHOWS]: (data) => indexShowsNative(data.entries),
+    [Main.RUST_SEARCH_SHOWS]: (data) => searchShowsNative(data.query, data.archivedCategories || [], data.activeSubTab ?? null, data.limit ?? 500),
+    [Main.RUST_INDEX_BIBLE]: (data) => indexBibleNative(data.bibleId, data.verses),
+    [Main.RUST_SEARCH_BIBLE]: (data) => searchBibleNative(data.bibleId, data.query, data.bookFilter ?? null, data.limit ?? 100)
 }
 
 /// ///////

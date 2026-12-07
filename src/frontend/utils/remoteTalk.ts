@@ -18,7 +18,8 @@ import { actions, actionTags, activePage, activeProject, activeShow, activeTimer
 import { lastClickTime } from "./common"
 import { translateText } from "./language"
 import { send } from "./request"
-import { formatSearch, showSearch } from "./search"
+import { searchShowsWithRustFallback } from "./rustSearch"
+import { formatSearch } from "./search"
 import { sendData, setConnectedState } from "./sendData"
 
 export function getFilteredAudioChannels() {
@@ -247,7 +248,7 @@ export const receiveREMOTE: any = {
         msg.data.bible = { books: mappedBooks }
         return msg
     },
-    SEARCH_SHOWS: (msg: ClientMessage) => {
+    SEARCH_SHOWS: async (msg: ClientMessage) => {
         const { query = "", limit = 500 } = msg.data || {}
         const trimmed = typeof query === "string" ? query.trim() : ""
         if (!trimmed || formatSearch(trimmed).length <= 1) {
@@ -256,9 +257,7 @@ export const receiveREMOTE: any = {
         }
 
         const allShows = get(sortedShowsList) || []
-        const matches = showSearch(trimmed, allShows)
-        // Return matching show IDs and scores to keep payload light
-        const results = matches.slice(0, limit).map((s) => ({ id: s.id, match: s.match }))
+        const results = await searchShowsWithRustFallback(trimmed, allShows, limit)
         msg.data = { query: trimmed, results }
         return msg
     },
