@@ -105,17 +105,16 @@
         loadingStarted = true
     })
 
-    // Keep thumbnail requests slow, but enqueue all slides immediately on show open.
-    const THUMB_REQUEST_DELAY = 180
-    const RENDER_BATCH_SIZE = 2
-    const RENDER_BATCH_DELAY = 40
+    // Fast batched rendering paired with Rust thumbnail compression
+    const THUMB_REQUEST_DELAY = 25
+    const RENDER_BATCH_SIZE = 12
     let lastShowId = ""
     const queuedThumbs = new Set<string>()
     const thumbQueue: string[] = []
     let drainingThumbs = false
     let renderedCount = 0
     let lastRenderShowId = ""
-    let renderBatchTimer: ReturnType<typeof setTimeout> | null = null
+    let renderBatchRaf: number | null = null
 
     function isDirectPath(path: string) {
         return path.startsWith("data:") || path.startsWith("http://") || path.startsWith("https://") || path.startsWith("blob:")
@@ -129,19 +128,19 @@
     }
 
     function clearRenderBatchTimer() {
-        if (!renderBatchTimer) return
-        clearTimeout(renderBatchTimer)
-        renderBatchTimer = null
+        if (renderBatchRaf === null) return
+        cancelAnimationFrame(renderBatchRaf)
+        renderBatchRaf = null
     }
 
     function queueRenderBatch() {
-        if (renderBatchTimer || renderedCount >= allSlides.length) return
+        if (renderBatchRaf !== null || renderedCount >= allSlides.length) return
 
-        renderBatchTimer = setTimeout(() => {
-            renderBatchTimer = null
+        renderBatchRaf = requestAnimationFrame(() => {
+            renderBatchRaf = null
             renderedCount = Math.min(allSlides.length, renderedCount + RENDER_BATCH_SIZE)
             if (renderedCount < allSlides.length) queueRenderBatch()
-        }, RENDER_BATCH_DELAY)
+        })
     }
 
     async function drainThumbnailQueue() {
@@ -240,9 +239,13 @@
     .grid {
         display: flex;
         flex-wrap: wrap;
-        /* gap: 10px; */
-        padding: 5px;
+        padding: 4px;
         height: 100%;
         align-content: flex-start;
+    }
+
+    .grid > :global(*) {
+        content-visibility: auto;
+        contain-intrinsic-size: 140px;
     }
 </style>

@@ -1490,79 +1490,84 @@
         align-self: center;
     }
 
-    /* Mobile styles - True AMOLED Stage Console */
+    /* Mobile styles - Carbon AMOLED Bible Reader */
     @media screen and (max-width: 1000px) {
         .header {
-            height: 50px;
-            font-size: 0.98rem;
+            height: 48px;
+            font-size: 0.96rem;
             padding: 0 16px;
-            background-color: #0b0e14;
-            border-bottom: 1px solid #1b2230;
+            background-color: #111111;
+            border-bottom: 1px solid #262626;
         }
 
         .header-bar {
             height: 52px;
-            background-color: #0b0e14;
-            border-bottom: 1px solid #1b2230;
+            background-color: #111111;
+            border-bottom: 1px solid #262626;
         }
 
         .scripture-list {
             background-color: #000000;
-            padding: 10px 12px 72px;
+            padding: 0 0 72px;
         }
 
         .section-stack {
             margin: 0;
             padding-right: 0;
-            gap: 12px;
+            gap: 0;
         }
 
         .section-card {
-            background-color: #0b0e14;
-            border: 1px solid #1f2735;
-            border-radius: 14px;
+            background-color: #000000;
+            border: none;
+            border-radius: 0;
             max-width: none;
         }
 
         .section-heading {
             padding: 8px 14px;
+            font-family: var(--font-mono);
             font-size: 0.72rem;
-            font-weight: 800;
+            font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.07em;
-            color: #94a3b8;
-            background: #06080c;
-            border-bottom: 1px solid #1b2230;
+            letter-spacing: 0.06em;
+            color: #a3a3a3;
+            background: #111111;
+            border-top: 1px solid #262626;
+            border-bottom: 1px solid #262626;
+            opacity: 1;
         }
 
         .section-items :global(.scripture-item) {
-            padding: 0.75rem 0.95rem !important;
+            padding: 0.75rem 1rem !important;
             min-height: 52px !important;
             font-size: 0.96rem !important;
-            border-bottom: 1px solid #141a24 !important;
-        }
-
-        .section-items :global(.scripture-item:last-child) {
-            border-bottom: none !important;
+            border-bottom: 1px solid #222222 !important;
         }
 
         :global(.scripture-item) :global(svg) {
-            width: 1.35em !important;
-            height: 1.35em !important;
+            width: 1.3em !important;
+            height: 1.3em !important;
         }
 
         .search-bar-row {
             padding: 8px 10px;
-            background: #0b0e14;
-            border-bottom: 1px solid #1b2230;
+            background: #111111;
+            border-bottom: 1px solid #262626;
         }
 
         .input {
             padding: 12px 14px;
             font-size: 0.98rem;
             background-color: #000000;
-            border: 1px solid #263042;
-            border-radius: 12px;
+            border: 1px solid #5e5e5e;
+            border-radius: 6px;
+            color: #ffffff;
+        }
+
+        .input::placeholder {
+            color: #a3a3a3;
+            opacity: 1;
         }
 
         .header-title {
@@ -1571,33 +1576,38 @@
 
         .header-bar.has-ref .header-title {
             font-size: 0.84rem;
-            color: #94a3b8;
+            color: #a3a3a3;
         }
 
         .header-ref {
+            font-family: var(--font-mono);
             font-size: 0.92rem;
             font-weight: 700;
-            color: #f59e0b;
+            color: #f5a623;
         }
 
         .search-scroll {
-            padding: 8px 12px;
+            padding: 0;
             background: #000000;
         }
 
         .verse {
             padding: 12px 14px;
             font-size: 0.98rem;
-            background: #0b0e14;
-            border: 1px solid #1f2735 !important;
-            border-radius: 12px !important;
+            background: #000000;
+            border: none !important;
+            border-bottom: 1px solid #222222 !important;
+            border-radius: 0 !important;
+            margin-bottom: 0 !important;
+            content-visibility: auto;
+            contain-intrinsic-size: 72px;
         }
 
         .controls-section {
             background-color: #000000;
-            border-top: 1px solid #1b2230;
+            border-top: 1px solid #262626;
             border-radius: 0;
-            padding: 8px 10px;
+            padding: 10px 12px;
             gap: 8px;
         }
 
@@ -1612,13 +1622,13 @@
             min-height: 48px !important;
             padding: 0.5rem 0.75rem !important;
             font-size: 0.9rem !important;
-            border-radius: 12px !important;
-            background-color: #0b0e14 !important;
-            border: 1px solid #263042 !important;
+            border-radius: 8px !important;
+            background-color: #161616 !important;
+            border: 1px solid #5e5e5e !important;
         }
 
         .controls-section .buttons :global(button) {
-            border-radius: 12px !important;
+            border-radius: 8px !important;
         }
     }
     /* Floating controls - matching main frontend FloatingInputs style */

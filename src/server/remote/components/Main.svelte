@@ -139,7 +139,7 @@
     <section class="phoneMode justify">
         <PhoneHeader />
 
-        <div class="content">
+        <main class="content">
             {#if tab === "shows"}
                 <Shows />
             {:else if tab === "scripture"}
@@ -157,7 +157,7 @@
             {:else if tab === "lyrics"}
                 <Lyrics />
             {/if}
-        </div>
+        </main>
 
         <PhoneLiveBar />
         <PhoneNav bind:active={tab} disabled={tabsDisabled} on:double={double} />

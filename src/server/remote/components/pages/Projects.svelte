@@ -381,66 +381,67 @@
         transform: translateY(-1px);
     }
 
-    /* Mobile styles - True AMOLED Stage Console */
+    /* Mobile styles - Carbon AMOLED Broadcast List */
     @media screen and (max-width: 1000px) {
         .container {
             background-color: #000000;
         }
 
         .header {
-            height: 50px;
-            font-size: 0.98rem;
+            height: 48px;
+            font-size: 0.96rem;
             padding: 0 16px;
-            background-color: #0b0e14;
-            border-bottom: 1px solid #1b2230;
+            background-color: #111111;
+            border-bottom: 1px solid #262626;
         }
 
         .project-list {
-            padding: 10px 12px 76px;
+            padding: 0 0 76px;
         }
 
         .fullTree {
             margin: 0;
             padding-right: 0;
-            gap: 10px;
+            gap: 0;
         }
 
         .rootFolder {
             width: 100%;
             max-width: none;
-            border-radius: 14px;
-            border: 1px solid #1f2735;
-            background-color: #0b0e14;
+            border-radius: 0;
+            border: none;
+            background-color: #000000;
         }
 
         .title {
             padding: 8px 14px;
+            font-family: var(--font-mono);
             font-size: 0.72rem;
-            font-weight: 800;
+            font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.07em;
-            color: #94a3b8;
-            background: #06080c;
-            border-bottom: 1px solid #1b2230;
+            letter-spacing: 0.06em;
+            color: #a3a3a3;
+            background: #111111;
+            border-top: 1px solid #262626;
+            border-bottom: 1px solid #262626;
+            opacity: 1;
         }
 
         .projectItem {
-            border-bottom: 1px solid #141a24;
-        }
-
-        .projectItem:last-child {
-            border-bottom: none;
+            border-bottom: 1px solid #222222;
+            content-visibility: auto;
+            contain-intrinsic-size: 52px;
         }
 
         .projectItem :global(button) {
-            padding: 0.7rem 0.9rem;
+            padding: 0.75rem 1rem;
             min-height: 52px;
             font-size: 0.96rem;
         }
 
         .projectItem :global(button) :global(svg) {
-            width: 1.35em;
-            height: 1.35em;
+            width: 1.3em;
+            height: 1.3em;
         }
 
         .floating-input-container {
@@ -450,14 +451,15 @@
 
         :global(.floating-action-button) {
             height: 46px;
-            background-color: #f59e0b !important;
+            border-radius: 10px !important;
+            background-color: #f5a623 !important;
             border: none !important;
-            color: #0a0c10 !important;
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
+            color: #000000 !important;
+            box-shadow: none !important;
         }
 
         :global(.floating-action-button) :global(svg) {
-            fill: #0a0c10 !important;
+            fill: #000000 !important;
         }
     }
 </style>

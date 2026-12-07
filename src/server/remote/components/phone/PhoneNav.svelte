@@ -26,17 +26,17 @@
     }
 </script>
 
-<nav class="phone-nav" aria-label="Navigasi Remote">
+<nav class="phone-nav" aria-label="Navigasi Utama">
     {#each navItems as item (item.id)}
         {@const isActive = active === item.id}
         {@const isDisabled = !disabled[item.id]}
-        {@const showLiveDot = item.id === "slide" && !$isCleared.all}
+        {@const showLiveMark = item.id === "slide" && !$isCleared.all}
         <button type="button" class="nav-item" class:active={isActive} disabled={isDisabled} aria-current={isActive ? "page" : undefined} on:click={() => selectTab(item.id)}>
             <span class="indicator" aria-hidden="true"></span>
-            <span class="icon-wrap">
-                <Icon id={item.icon} size={1.35} />
-                {#if showLiveDot}
-                    <span class="live-badge" aria-hidden="true"></span>
+            <span class="icon-wrap" aria-hidden="true">
+                <Icon id={item.icon} size={1.3} />
+                {#if showLiveMark}
+                    <span class="tally-mark"></span>
                 {/if}
             </span>
             <span class="label">{item.label}</span>
@@ -49,8 +49,8 @@
         display: grid;
         grid-template-columns: repeat(5, 1fr);
         background: #000000;
-        border-top: 1px solid #1b2230;
-        padding: 4px 4px max(6px, env(safe-area-inset-bottom, 0px));
+        border-top: 1px solid #262626;
+        padding: 2px 4px max(6px, env(safe-area-inset-bottom, 0px));
         gap: 2px;
         flex-shrink: 0;
         z-index: 20;
@@ -63,55 +63,47 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 3px;
+        gap: 4px;
         min-height: 54px;
         padding: 6px 2px 4px;
         background: transparent;
         border: none;
-        border-radius: 10px;
-        color: #7c879b;
-        cursor: pointer;
+        border-radius: 4px;
+        color: #a3a3a3;
         touch-action: manipulation;
-        transition:
-            color 120ms ease,
-            background-color 120ms ease;
     }
 
     .nav-item :global(svg) {
         fill: currentColor !important;
-        transition: transform 120ms ease;
     }
 
     .nav-item.active {
-        color: #f59e0b;
-        background: rgba(245, 158, 11, 0.1);
+        color: #f5a623;
     }
 
-    .nav-item.active :global(svg) {
-        transform: translateY(-1px);
-    }
-
-    .nav-item:disabled {
-        opacity: 0.3;
-        pointer-events: none;
+    .nav-item:hover:not(:disabled) {
+        background: #111111;
     }
 
     .nav-item:active:not(:disabled) {
-        background: rgba(255, 255, 255, 0.06);
+        background: #1a1a1a;
+    }
+
+    .nav-item:disabled {
+        opacity: 0.35;
     }
 
     .indicator {
         position: absolute;
         top: 0;
-        left: 24%;
-        right: 24%;
-        height: 2.5px;
-        border-radius: 0 0 4px 4px;
+        left: 16%;
+        right: 16%;
+        height: 2px;
         background: transparent;
     }
 
     .nav-item.active .indicator {
-        background: #f59e0b;
+        background: #f5a623;
     }
 
     .icon-wrap {
@@ -119,25 +111,24 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        height: 24px;
+        height: 22px;
     }
 
-    .live-badge {
+    .tally-mark {
         position: absolute;
-        top: -1px;
-        right: -5px;
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: #ef4444;
-        border: 1.5px solid #000000;
+        top: -2px;
+        right: -6px;
+        width: 7px;
+        height: 7px;
+        border-radius: 2px;
+        background: #b91c1c;
+        border: 1px solid #000000;
     }
 
     .label {
-        font-size: 0.69rem;
+        font-size: 0.72rem;
         font-weight: 600;
         line-height: 1.1;
-        letter-spacing: 0.01em;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;

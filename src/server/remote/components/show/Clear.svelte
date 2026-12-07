@@ -116,38 +116,38 @@
     .clear .more :global(button) {
         width: auto;
         flex: 1;
-        border-radius: 10px !important;
-        border: 1px solid rgba(239, 68, 68, 0.35) !important;
-        background-color: #2a0d10 !important;
-        color: #fecaca !important;
-        min-height: 42px !important;
+        border-radius: 8px !important;
+        border: 1px solid #b91c1c !important;
+        background-color: #1a0505 !important;
+        color: #fca5a5 !important;
+        min-height: 44px !important;
     }
 
     .layer-lbl {
-        font-size: 0.78rem;
+        font-size: 0.8rem;
         font-weight: 700;
-        color: #fecaca;
+        color: #fca5a5;
     }
 
     .clear-all-container {
-        gap: 6px;
+        gap: 8px;
     }
 
     .clear-all-container :global(.expand-btn) {
         flex: 0 0 46px !important;
         width: 46px !important;
-        border-radius: 12px !important;
-        background-color: #161b26 !important;
-        border: 1px solid #263042 !important;
+        border-radius: 8px !important;
+        background-color: #161616 !important;
+        border: 1px solid #5e5e5e !important;
     }
 
     .clear :global(.clearAll) {
         padding: 0.65rem 1rem !important;
         font-size: 0.94rem !important;
         font-family: inherit !important;
-        background-color: #7f1d1d !important;
+        background-color: #991b1b !important;
         border: 1px solid #b91c1c !important;
-        border-radius: 12px !important;
+        border-radius: 8px !important;
         color: #ffffff !important;
         min-height: 46px !important;
         display: flex !important;

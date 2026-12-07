@@ -6,7 +6,6 @@
 
     $: layout = $outShow ? GetLayout($outShow, $outLayout) : null
     $: _set("layout", layout)
-
     $: slides = $outShow?.slides || {}
 
     function selectLyricSlide(index: number) {
@@ -23,136 +22,156 @@
     let lyricsScroll: HTMLElement | undefined
     $: if (lyricsScroll && $outSlide !== null && ($activeTab === "lyrics" || ($activeTab === "slide" && $outputMode === "lyrics"))) {
         const activeEl = lyricsScroll.querySelector(`[data-lyric-index="${$outSlide}"]`) as HTMLElement | null
-        if (activeEl) {
-            activeEl.scrollIntoView({ block: "center", behavior: "smooth" })
-        }
+        activeEl?.scrollIntoView({ block: "center", behavior: "auto" })
     }
 
     function getName(group: string, layoutSlideId: string, index: number) {
         const refShow = $outShow || $activeShow
-        const name = refShow ? getGroupName({ show: refShow, showId: refShow?.id || "" }, layoutSlideId, group, index, true) : ""
-        return name || ""
+        return refShow ? getGroupName({ show: refShow, showId: refShow?.id || "" }, layoutSlideId, group, index, true) || "" : ""
     }
 </script>
 
-<div bind:this={lyricsScroll} class="lyrics">
+<div bind:this={lyricsScroll} class="cue-sheet">
     {#each layout || [] as layoutSlide, i (layoutSlide.id ? `${layoutSlide.id}-${i}` : `layout-${i}`)}
         {#if !layoutSlide.disabled}
             {@const isCurrent = $outSlide === i}
             {@const groupLabel = slides[layoutSlide.id]?.group === null ? "" : getName(slides[layoutSlide.id]?.group || "", layoutSlide.id, i)}
-            <button type="button" class="lyric-card" class:active={isCurrent} data-lyric-index={i} on:click={() => selectLyricSlide(i)}>
-                <div class="card-meta">
-                    <span class="num">{i + 1}</span>
-                    {#if groupLabel}
-                        <span class="group-name">{groupLabel}</span>
-                    {/if}
-                    {#if isCurrent}
-                        <span class="now-tag">TAYANG</span>
-                    {/if}
+            <button type="button" class="cue-row" class:active={isCurrent} aria-current={isCurrent ? "true" : undefined} data-lyric-index={i} on:click={() => selectLyricSlide(i)}>
+                <div class="cue-index" aria-hidden="true">
+                    <span>{String(i + 1).padStart(2, "0")}</span>
                 </div>
 
-                {#each slides[layoutSlide.id]?.items || [] as item, itemIndex (item.id ? `${layoutSlide.id}-item-${item.id}` : `${layoutSlide.id}-item-${i}-${itemIndex}`)}
-                    {#if item.lines}
-                        <div class="lyric">
-                            {#each item.lines as line, lineIndex (line.id ? `${layoutSlide.id}-line-${line.id}` : `${layoutSlide.id}-line-${i}-${lineIndex}`)}
-                                <div class="break">
-                                    {#each line.text || [] as text, textIndex (text.id ? `${layoutSlide.id}-text-${text.id}` : `${layoutSlide.id}-text-${i}-${textIndex}`)}
-                                        <span>{@html text.value}</span>
-                                    {/each}
-                                </div>
-                            {/each}
+                <div class="cue-body">
+                    {#if groupLabel || isCurrent}
+                        <div class="cue-meta">
+                            {#if groupLabel}
+                                <span class="group-name">{groupLabel}</span>
+                            {/if}
+                            {#if isCurrent}
+                                <span class="now-tag">TAYANG</span>
+                            {/if}
                         </div>
                     {/if}
-                {/each}
+
+                    {#each slides[layoutSlide.id]?.items || [] as item, itemIndex (item.id ? `${layoutSlide.id}-item-${item.id}` : `${layoutSlide.id}-item-${i}-${itemIndex}`)}
+                        {#if item.lines}
+                            <div class="lyric">
+                                {#each item.lines as line, lineIndex (line.id ? `${layoutSlide.id}-line-${line.id}` : `${layoutSlide.id}-line-${i}-${lineIndex}`)}
+                                    <div class="break">
+                                        {#each line.text || [] as text, textIndex (text.id ? `${layoutSlide.id}-text-${text.id}` : `${layoutSlide.id}-text-${i}-${textIndex}`)}
+                                            <span>{@html text.value}</span>
+                                        {/each}
+                                    </div>
+                                {/each}
+                            </div>
+                        {/if}
+                    {/each}
+                </div>
             </button>
         {/if}
     {/each}
 </div>
 
 <style>
-    .lyrics {
+    .cue-sheet {
         flex: 1;
         display: flex;
         flex-direction: column;
-        gap: 8px;
         overflow-y: auto;
         overflow-x: hidden;
-        padding: 10px 12px 16px;
         background: #000000;
-        scroll-behavior: smooth;
         -webkit-overflow-scrolling: touch;
     }
 
-    .lyric-card {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
+    .cue-row {
+        display: grid;
+        grid-template-columns: 46px 1fr;
         width: 100%;
-        padding: 12px 14px;
-        border-radius: 12px;
-        border: 1px solid #1b2230;
-        background: #0b0e14;
-        color: #cbd5e1;
+        padding: 0;
+        border: none;
+        border-bottom: 1px solid #262626;
+        background: #000000;
+        color: #d4d4d4;
         text-align: left;
-        cursor: pointer;
         touch-action: manipulation;
-        transition:
-            border-color 140ms ease,
-            background-color 140ms ease;
+        content-visibility: auto;
+        contain-intrinsic-size: 80px;
     }
 
-    .lyric-card.active {
-        background: #171306;
-        border-color: #f59e0b;
-        border-left-width: 4px;
+    .cue-row:hover {
+        background: #0d0d0d;
+    }
+
+    .cue-row.active {
+        background: #140f04;
         color: #ffffff;
     }
 
-    .card-meta {
+    .cue-index {
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding-top: 14px;
+        border-right: 1px solid #262626;
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: #a3a3a3;
+    }
+
+    .cue-row.active .cue-index {
+        background: #f5a623;
+        border-right-color: #f5a623;
+        color: #000000;
+    }
+
+    .cue-body {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: 12px 14px;
+        min-width: 0;
+    }
+
+    .cue-meta {
         display: flex;
         align-items: center;
+        justify-content: space-between;
         gap: 8px;
-        font-size: 0.74rem;
-        font-weight: 700;
-        color: #64748b;
-    }
-
-    .num {
-        font-variant-numeric: tabular-nums;
-        padding: 1px 6px;
-        border-radius: 6px;
-        background: #121721;
-        color: #94a3b8;
-    }
-
-    .lyric-card.active .num {
-        background: #f59e0b;
-        color: #0a0c10;
     }
 
     .group-name {
+        font-family: var(--font-mono);
+        font-size: 0.74rem;
+        font-weight: 700;
+        color: #a3a3a3;
+        letter-spacing: 0.04em;
         text-transform: uppercase;
-        letter-spacing: 0.05em;
+    }
+
+    .cue-row.active .group-name {
+        color: #f5a623;
     }
 
     .now-tag {
-        margin-left: auto;
-        font-size: 0.65rem;
-        font-weight: 800;
-        letter-spacing: 0.06em;
-        color: #fca5a5;
-        background: rgba(127, 29, 29, 0.65);
-        padding: 2px 7px;
-        border-radius: 999px;
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        color: #ffffff;
+        background: #b91c1c;
+        padding: 1px 6px;
+        border-radius: 3px;
     }
 
     .lyric {
-        font-size: 1.08rem;
-        line-height: 1.5;
+        font-size: 1.06rem;
+        line-height: 1.48;
         font-weight: 500;
     }
 
-    .lyric-card.active .lyric {
+    .cue-row.active .lyric {
         font-weight: 700;
     }
 

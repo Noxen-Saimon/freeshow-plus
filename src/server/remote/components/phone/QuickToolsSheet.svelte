@@ -1,6 +1,5 @@
 <script lang="ts">
     import { onDestroy, onMount } from "svelte"
-    import { fade, fly } from "svelte/transition"
     import Icon from "../../../common/components/Icon.svelte"
     import { dbToGain, formatDb, gainToDb, gainToSlider, MAX_DB, MIN_DB, sliderToGain } from "../../../common/util/dBUtils"
     import { formatTime, keysToID, sortByName, translate } from "../../util/helpers"
@@ -9,28 +8,38 @@
 
     type ToolTab = "overlays" | "timers" | "audio" | "actions"
     let activeTool: ToolTab = "overlays"
+    let closeBtn: HTMLButtonElement | undefined
 
     let tick = 0
-    const interval = setInterval(() => {
-        tick++
-    }, 1000)
+    let timerInterval: ReturnType<typeof setInterval> | null = null
+
+    // Run 1s timer clock only while Timers tab is visible and timers are active
+    $: {
+        const needsTick = activeTool === "timers" && $activeTimers.length > 0
+        if (needsTick && !timerInterval) {
+            timerInterval = setInterval(() => tick++, 1000)
+        } else if (!needsTick && timerInterval) {
+            clearInterval(timerInterval)
+            timerInterval = null
+        }
+    }
 
     onMount(() => {
         send("GET_OVERLAYS")
         send("GET_FUNCTIONS")
         send("GET_AUDIO_MIXER")
         send("API:get_cleared")
+        closeBtn?.focus()
     })
 
     onDestroy(() => {
-        clearInterval(interval)
+        if (timerInterval) clearInterval(timerInterval)
     })
 
     function close() {
         quickToolsOpen.set(false)
     }
 
-    // Overlays
     $: activeOverlayIds = $outData?.overlays || []
     $: overlayList = Object.entries($overlays || {})
         .map(([id, ov]: [string, any]) => ({ id, ...ov }))
@@ -38,11 +47,8 @@
         .sort((a, b) => (a.name || "").localeCompare(b.name || ""))
 
     function toggleOverlay(overlayId: string) {
-        if (activeOverlayIds.includes(overlayId)) {
-            send("API:clear_overlay", { id: overlayId })
-        } else {
-            send("API:id_select_overlay", { id: overlayId })
-        }
+        if (activeOverlayIds.includes(overlayId)) send("API:clear_overlay", { id: overlayId })
+        else send("API:id_select_overlay", { id: overlayId })
         setTimeout(() => send("API:get_cleared"), 120)
     }
 
@@ -51,19 +57,12 @@
         setTimeout(() => send("API:get_cleared"), 120)
     }
 
-    // Timers
     const typeOrder: Record<string, number> = { counter: 1, clock: 2, event: 3 }
     $: timerList = sortByName(keysToID($timers || {}), "name", true).sort((a: any, b: any) => (typeOrder[a.type] || 4) - (typeOrder[b.type] || 4))
 
     function getCurrentTimerValue(timer: any, _tick: number) {
         const active = $activeTimers.find((a) => a.id === timer.id)
-        if (active?.currentTime !== undefined) return active.currentTime
-        return timer.start || 0
-    }
-
-    function getTimeRemaining(timer: any, currentVal: number) {
-        const end = timer.end || 0
-        return Math.abs(end - currentVal)
+        return active?.currentTime !== undefined ? active.currentTime : timer.start || 0
     }
 
     function playPauseTimer(timerId: string) {
@@ -72,34 +71,23 @@
         else send("API:id_start_timer", { id: timerId })
     }
 
-    function resetTimer(timerId: string) {
-        send("API:id_stop_timer", { id: timerId })
-    }
+    const resetTimer = (timerId: string) => send("API:id_stop_timer", { id: timerId })
 
-    // Audio
     $: channels = $audioRouting?.channels || [{ id: "main", name: translate("audio.main", $dictionary, "Main Audio") }]
 
-    function updateVolume(channelId: string, gain: number) {
-        send("API:change_volume", { channelId, volume: gain })
-    }
-
-    function toggleMute(channelId: string, currentMuted: boolean) {
-        send("API:mute", { id: channelId, value: !currentMuted })
-    }
+    const updateVolume = (channelId: string, gain: number) => send("API:change_volume", { channelId, volume: gain })
+    const toggleMute = (channelId: string, currentMuted: boolean) => send("API:mute", { id: channelId, value: !currentMuted })
 
     function onSliderInput(channelId: string, e: Event) {
-        const target = e.target as HTMLInputElement
-        const pos = parseFloat(target.value) || 0
-        let gain = sliderToGain(pos)
-        if (pos >= 0.78 && pos <= 0.82) gain = 1.0
+        const pos = parseFloat((e.target as HTMLInputElement).value) || 0
+        const gain = pos >= 0.78 && pos <= 0.82 ? 1.0 : sliderToGain(pos)
         updateVolume(channelId, gain)
     }
 
     function adjustDb(channelId: string, currentGain: number, delta: number) {
         let currentDb = gainToDb(currentGain)
         if (currentDb === -Infinity || currentDb < MIN_DB) currentDb = MIN_DB
-        const newDb = Math.max(MIN_DB, Math.min(MAX_DB, currentDb + delta))
-        updateVolume(channelId, dbToGain(newDb))
+        updateVolume(channelId, dbToGain(Math.max(MIN_DB, Math.min(MAX_DB, currentDb + delta))))
     }
 
     function stopAllAudio() {
@@ -107,28 +95,20 @@
         setTimeout(() => send("API:get_cleared"), 120)
     }
 
-    // Actions
     $: actionList = sortByName(keysToID($actions || {}), "name", true)
-
-    function runAction(id: string) {
-        send("API:run_action", { id })
-    }
+    const runAction = (id: string) => send("API:run_action", { id })
 </script>
 
-<div class="sheet-backdrop" transition:fade={{ duration: 150 }} on:click|self={close} role="presentation">
-    <section class="sheet" transition:fly={{ y: 320, duration: 200 }} aria-label="Alat Cepat">
-        <div class="handle-row">
-            <span class="handle"></span>
-        </div>
-
-        <div class="sheet-header">
-            <h3>Alat Cepat</h3>
-            <button type="button" class="close-btn" on:click={close} aria-label="Tutup">
-                <Icon id="close" size={1.2} white />
+<div class="sheet-backdrop" on:click|self={close} role="presentation">
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="tools-heading">
+        <header class="sheet-header">
+            <h2 id="tools-heading">Alat Cepat</h2>
+            <button bind:this={closeBtn} type="button" class="close-btn" on:click={close} aria-label="Tutup alat cepat">
+                <Icon id="close" size={1.15} white />
             </button>
-        </div>
+        </header>
 
-        <div class="tabs-bar" role="tablist">
+        <div class="tabs-bar" role="tablist" aria-label="Kategori alat cepat">
             <button type="button" role="tab" aria-selected={activeTool === "overlays"} class="seg-btn" class:active={activeTool === "overlays"} on:click={() => (activeTool = "overlays")}>
                 Overlays{#if activeOverlayIds.length}
                     <span class="pill">{activeOverlayIds.length}</span>{/if}
@@ -141,7 +121,7 @@
             <button type="button" role="tab" aria-selected={activeTool === "actions"} class="seg-btn" class:active={activeTool === "actions"} on:click={() => (activeTool = "actions")}> Aksi </button>
         </div>
 
-        <div class="sheet-body">
+        <div class="sheet-body" role="tabpanel">
             {#if activeTool === "overlays"}
                 {#if activeOverlayIds.length > 0}
                     <button type="button" class="danger-wide" on:click={clearAllOverlays}>
@@ -154,15 +134,14 @@
                     <div class="overlay-grid">
                         {#each overlayList as ov (ov.id)}
                             {@const active = activeOverlayIds.includes(ov.id)}
-                            <button type="button" class="overlay-card" class:active on:click={() => toggleOverlay(ov.id)}>
-                                <span class="ov-swatch" style="background: {ov.color || '#334155'};"></span>
+                            <button type="button" class="overlay-card" class:active aria-pressed={active} on:click={() => toggleOverlay(ov.id)}>
                                 <span class="ov-name">{ov.name || translate("main.unnamed", $dictionary, "Tanpa Nama")}</span>
-                                <span class="ov-status">{active ? "AKTIF" : "OFF"}</span>
+                                <span class="ov-status">{active ? "AKTIF" : "MATI"}</span>
                             </button>
                         {/each}
                     </div>
                 {:else}
-                    <p class="empty-msg">Belum ada Overlay di FreeShow.</p>
+                    <p class="empty-msg">Belum ada Overlay di FreeShow. Buat Overlay di aplikasi PC untuk mengontrolnya dari sini.</p>
                 {/if}
             {:else if activeTool === "timers"}
                 {#if timerList.length}
@@ -171,9 +150,8 @@
                             {@const activeEntry = $activeTimers.find((a) => a.id === timer.id)}
                             {@const isPlaying = timer.type === "counter" ? Boolean(activeEntry && !activeEntry.paused) : true}
                             {@const currentVal = getCurrentTimerValue(timer, tick)}
-                            {@const remaining = getTimeRemaining(timer, currentVal)}
-                            {@const isCountdown = (timer.start || 0) > (timer.end || 0)}
-                            {@const totalDuration = isCountdown ? timer.start || 0 : timer.end || 0}
+                            {@const remaining = Math.abs((timer.end || 0) - currentVal)}
+                            {@const totalDuration = (timer.start || 0) > (timer.end || 0) ? timer.start || 0 : timer.end || 0}
                             <div class="timer-card" class:running={Boolean(activeEntry)}>
                                 <div class="timer-top">
                                     <span class="timer-name">{timer.name || "Timer"}</span>
@@ -182,10 +160,10 @@
                                 {#if timer.type === "counter"}
                                     <div class="timer-actions">
                                         <button type="button" class="t-btn" class:playing={isPlaying} on:click={() => playPauseTimer(timer.id)}>
-                                            <Icon id={isPlaying ? "pause" : "play"} size={1.1} white />
+                                            <Icon id={isPlaying ? "pause" : "play"} size={1.1} />
                                             <span>{isPlaying ? "Pause" : "Mulai"}</span>
                                         </button>
-                                        <button type="button" class="t-btn secondary" disabled={!activeEntry} on:click={() => resetTimer(timer.id)}>
+                                        <button type="button" class="t-btn" disabled={!activeEntry} on:click={() => resetTimer(timer.id)}>
                                             <Icon id="stop" size={1.05} white />
                                             <span>Reset</span>
                                         </button>
@@ -195,7 +173,7 @@
                         {/each}
                     </div>
                 {:else}
-                    <p class="empty-msg">Belum ada Timer di FreeShow.</p>
+                    <p class="empty-msg">Belum ada Timer di FreeShow. Tambahkan Timer di PC untuk memulai hitung mundur dari HP.</p>
                 {/if}
             {:else if activeTool === "audio"}
                 {#if !$isCleared.audio}
@@ -214,18 +192,18 @@
                         {@const isMuted = !!channelData.isMuted}
                         <div class="audio-card">
                             <div class="audio-top">
-                                <span class="audio-name">{channel.name || channel.id}</span>
+                                <label class="audio-name" for="vol-{channel.id}">{channel.name || channel.id}</label>
                                 <span class="db-val">{formatDb(volumeVal)}</span>
                             </div>
                             <div class="audio-controls">
-                                <button type="button" class="step-btn" on:click={() => adjustDb(channel.id, volumeVal, -1)} aria-label="Kurangi 1 dB">
+                                <button type="button" class="step-btn" on:click={() => adjustDb(channel.id, volumeVal, -1)} aria-label="Kurangi volume 1 dB">
                                     <Icon id="remove" size={1} white />
                                 </button>
-                                <input type="range" class="vol-slider" min="0" max="1" step="0.005" value={sliderPos} on:input={(e) => onSliderInput(channel.id, e)} />
-                                <button type="button" class="step-btn" on:click={() => adjustDb(channel.id, volumeVal, 1)} aria-label="Tambah 1 dB">
+                                <input id="vol-{channel.id}" type="range" class="vol-slider" min="0" max="1" step="0.005" value={sliderPos} on:input={(e) => onSliderInput(channel.id, e)} />
+                                <button type="button" class="step-btn" on:click={() => adjustDb(channel.id, volumeVal, 1)} aria-label="Tambah volume 1 dB">
                                     <Icon id="add" size={1} white />
                                 </button>
-                                <button type="button" class="mute-btn" class:muted={isMuted} on:click={() => toggleMute(channel.id, isMuted)} aria-label={isMuted ? "Unmute" : "Mute"}>
+                                <button type="button" class="mute-btn" class:muted={isMuted} aria-pressed={isMuted} on:click={() => toggleMute(channel.id, isMuted)} aria-label={isMuted ? "Aktifkan suara" : "Bisukan suara"}>
                                     <Icon id={isMuted ? "muted" : "volume"} size={1.1} white />
                                 </button>
                             </div>
@@ -238,14 +216,14 @@
                         {#each actionList as action (action.id)}
                             {@const running = $runningActions.includes(action.id)}
                             <button type="button" class="action-card" class:running on:click={() => runAction(action.id)}>
-                                <Icon id="actions" size={1.15} white />
+                                <Icon id="actions" size={1.1} white />
                                 <span class="action-name">{action.name || translate("main.unnamed", $dictionary, "Aksi")}</span>
-                                <span class="action-run">{running ? "JALAN" : "JALANKAN"}</span>
+                                <span class="action-run">{running ? "AKTIF" : "JALANKAN"}</span>
                             </button>
                         {/each}
                     </div>
                 {:else}
-                    <p class="empty-msg">Belum ada Aksi di FreeShow.</p>
+                    <p class="empty-msg">Belum ada Aksi di FreeShow. Buat Action di PC untuk memicunya dengan satu ketukan.</p>
                 {/if}
             {/if}
         </div>
@@ -256,7 +234,7 @@
     .sheet-backdrop {
         position: fixed;
         inset: 0;
-        background: rgba(0, 0, 0, 0.78);
+        background: rgba(0, 0, 0, 0.82);
         display: flex;
         align-items: flex-end;
         justify-content: center;
@@ -269,50 +247,39 @@
         max-height: 78dvh;
         display: flex;
         flex-direction: column;
-        background: #0b0e14;
-        border-top: 1px solid #263042;
-        border-radius: 20px 20px 0 0;
+        background: #111111;
+        border-top: 2px solid #5e5e5e;
+        border-radius: 8px 8px 0 0;
         padding-bottom: max(14px, env(safe-area-inset-bottom, 0px));
         overflow: hidden;
-    }
-
-    .handle-row {
-        display: flex;
-        justify-content: center;
-        padding: 10px 0 4px;
-    }
-
-    .handle {
-        width: 40px;
-        height: 4px;
-        border-radius: 99px;
-        background: #334155;
     }
 
     .sheet-header {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 4px 16px 10px;
+        padding: 12px 14px 10px;
+        border-bottom: 1px solid #262626;
     }
 
-    .sheet-header h3 {
-        font-size: 1.05rem;
+    .sheet-header h2 {
+        font-size: 1rem;
         font-weight: 700;
-        color: #f4f6fa;
+        color: #ffffff;
+        text-align: left;
     }
 
     .close-btn {
-        width: 38px;
-        height: 38px;
+        width: 44px;
+        height: 44px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        border-radius: 10px;
-        border: 1px solid #263042;
-        background: #121721;
-        color: #f4f6fa;
-        cursor: pointer;
+        border-radius: 6px;
+        border: 1px solid #5e5e5e;
+        background: #000000;
+        color: #ffffff;
+        flex-shrink: 0;
     }
 
     .close-btn :global(svg),
@@ -321,50 +288,49 @@
     .step-btn :global(svg),
     .mute-btn :global(svg),
     .action-card :global(svg) {
-        fill: #f4f6fa !important;
+        fill: currentColor !important;
     }
 
     .tabs-bar {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
         gap: 6px;
-        padding: 0 14px 12px;
+        padding: 10px 14px;
+        background: #000000;
+        border-bottom: 1px solid #262626;
     }
 
     .seg-btn {
-        min-height: 40px;
-        padding: 0 8px;
-        border-radius: 10px;
-        border: 1px solid #1f2735;
-        background: #000000;
-        color: #94a3b8;
-        font-size: 0.82rem;
+        min-height: 44px;
+        padding: 0 6px;
+        border-radius: 6px;
+        border: 1px solid #5e5e5e;
+        background: #111111;
+        color: #a3a3a3;
+        font-size: 0.84rem;
         font-weight: 700;
-        cursor: pointer;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 4px;
+        gap: 5px;
     }
 
     .seg-btn.active {
-        background: #f59e0b;
-        border-color: #f59e0b;
-        color: #0a0c10;
+        background: #f5a623;
+        border-color: #f5a623;
+        color: #000000;
     }
 
     .pill {
-        font-size: 0.7rem;
-        padding: 1px 5px;
-        border-radius: 999px;
-        background: rgba(0, 0, 0, 0.25);
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
         font-variant-numeric: tabular-nums;
     }
 
     .sheet-body {
         flex: 1;
         overflow-y: auto;
-        padding: 0 14px 10px;
+        padding: 12px 14px;
         display: flex;
         flex-direction: column;
         gap: 10px;
@@ -377,13 +343,12 @@
         align-items: center;
         justify-content: center;
         gap: 8px;
-        border-radius: 12px;
+        border-radius: 8px;
         border: 1px solid #b91c1c;
-        background: #7f1d1d;
+        background: #991b1b;
         color: #ffffff;
         font-size: 0.9rem;
         font-weight: 700;
-        cursor: pointer;
     }
 
     .overlay-grid {
@@ -396,30 +361,24 @@
         display: flex;
         flex-direction: column;
         align-items: flex-start;
-        gap: 6px;
+        justify-content: space-between;
+        gap: 8px;
         min-height: 68px;
         padding: 12px;
-        border-radius: 12px;
-        border: 1px solid #1f2735;
+        border-radius: 6px;
+        border: 1px solid #5e5e5e;
         background: #000000;
-        color: #f4f6fa;
+        color: #ffffff;
         text-align: left;
-        cursor: pointer;
     }
 
     .overlay-card.active {
-        border-color: #22c55e;
-        background: rgba(34, 197, 94, 0.12);
-    }
-
-    .ov-swatch {
-        width: 24px;
-        height: 4px;
-        border-radius: 99px;
+        border-color: #f5a623;
+        background: #1a1204;
     }
 
     .ov-name {
-        font-size: 0.88rem;
+        font-size: 0.9rem;
         font-weight: 600;
         width: 100%;
         overflow: hidden;
@@ -428,14 +387,15 @@
     }
 
     .ov-status {
-        font-size: 0.68rem;
-        font-weight: 800;
-        letter-spacing: 0.06em;
-        color: #64748b;
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        color: #a3a3a3;
     }
 
     .overlay-card.active .ov-status {
-        color: #22c55e;
+        color: #f5a623;
     }
 
     .stack {
@@ -450,13 +410,13 @@
         flex-direction: column;
         gap: 10px;
         padding: 12px 14px;
-        border-radius: 12px;
-        border: 1px solid #1f2735;
+        border-radius: 6px;
+        border: 1px solid #333333;
         background: #000000;
     }
 
     .timer-card.running {
-        border-color: rgba(245, 158, 11, 0.55);
+        border-color: #f5a623;
     }
 
     .timer-top,
@@ -471,7 +431,7 @@
     .audio-name {
         font-size: 0.92rem;
         font-weight: 600;
-        color: #f4f6fa;
+        color: #ffffff;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -479,10 +439,11 @@
 
     .timer-clock,
     .db-val {
+        font-family: var(--font-mono);
         font-size: 1rem;
         font-weight: 700;
         font-variant-numeric: tabular-nums;
-        color: #f59e0b;
+        color: #f5a623;
     }
 
     .timer-actions {
@@ -497,23 +458,22 @@
         align-items: center;
         justify-content: center;
         gap: 6px;
-        border-radius: 10px;
-        border: 1px solid #263042;
-        background: #121721;
-        color: #f4f6fa;
-        font-size: 0.86rem;
+        border-radius: 6px;
+        border: 1px solid #5e5e5e;
+        background: #161616;
+        color: #ffffff;
+        font-size: 0.88rem;
         font-weight: 700;
-        cursor: pointer;
     }
 
     .t-btn.playing {
-        border-color: #22c55e;
-        background: rgba(34, 197, 94, 0.16);
+        border-color: #f5a623;
+        background: #f5a623;
+        color: #000000;
     }
 
     .t-btn:disabled {
         opacity: 0.35;
-        pointer-events: none;
     }
 
     .audio-controls {
@@ -524,27 +484,27 @@
 
     .step-btn,
     .mute-btn {
-        width: 40px;
-        height: 40px;
+        width: 44px;
+        height: 44px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        border-radius: 10px;
-        border: 1px solid #263042;
-        background: #121721;
-        cursor: pointer;
+        border-radius: 6px;
+        border: 1px solid #5e5e5e;
+        background: #161616;
+        color: #ffffff;
         flex-shrink: 0;
     }
 
     .mute-btn.muted {
-        background: #7f1d1d;
+        background: #991b1b;
         border-color: #b91c1c;
     }
 
     .vol-slider {
         flex: 1;
-        accent-color: #f59e0b;
-        height: 28px;
+        accent-color: #f5a623;
+        height: 32px;
     }
 
     .action-card {
@@ -553,17 +513,16 @@
         gap: 10px;
         min-height: 52px;
         padding: 10px 14px;
-        border-radius: 12px;
-        border: 1px solid #1f2735;
+        border-radius: 6px;
+        border: 1px solid #5e5e5e;
         background: #000000;
-        color: #f4f6fa;
+        color: #ffffff;
         text-align: left;
-        cursor: pointer;
     }
 
     .action-card.running {
-        border-color: #22c55e;
-        background: rgba(34, 197, 94, 0.12);
+        border-color: #f5a623;
+        background: #1a1204;
     }
 
     .action-name {
@@ -576,20 +535,17 @@
     }
 
     .action-run {
-        font-size: 0.7rem;
-        font-weight: 800;
-        letter-spacing: 0.05em;
-        color: #f59e0b;
-    }
-
-    .action-card.running .action-run {
-        color: #22c55e;
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: #f5a623;
     }
 
     .empty-msg {
-        text-align: center;
-        padding: 28px 16px;
-        color: #64748b;
+        text-align: left;
+        padding: 18px 8px;
+        color: #a3a3a3;
         font-size: 0.9rem;
+        line-height: 1.5;
     }
 </style>

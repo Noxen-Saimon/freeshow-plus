@@ -181,6 +181,7 @@
                                             {@const itemShow = showData || { id: showId, name: show.name, private: false }}
                                             {@const isItemLive = !$isCleared.all && $outShow?.id === showId}
                                             <div class="show-button-wrapper" class:active={($active.type || "show") === "show" && $activeShow?.id === showId} class:live={isItemLive}>
+                                                <span class="cue-num" aria-hidden="true">{String(idx + 1).padStart(2, "0")}</span>
                                                 <ShowButton
                                                     class="project-show-button"
                                                     on:click={(e) => {
@@ -466,14 +467,19 @@
     .live-chip {
         position: absolute;
         right: 12px;
-        font-size: 0.65rem;
-        font-weight: 800;
-        letter-spacing: 0.06em;
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
         color: #ffffff;
-        background: #dc2626;
+        background: #b91c1c;
         padding: 2px 7px;
-        border-radius: 999px;
+        border-radius: 3px;
         pointer-events: none;
+    }
+
+    .cue-num {
+        display: none;
     }
 
     .section-items > .show-button-wrapper:first-child,
@@ -644,79 +650,106 @@
         transform: translateY(-1px);
     }
 
-    /* Mobile styles - True AMOLED Stage Console */
+    /* Mobile styles - Carbon AMOLED Broadcast Rundown */
     @media screen and (max-width: 1000px) {
         .project-wrapper {
             background-color: #000000;
         }
 
         .header {
-            height: 50px;
-            font-size: 0.98rem;
-            background-color: #0b0e14;
-            border-bottom: 1px solid #1b2230;
+            height: 48px;
+            font-size: 0.96rem;
+            background-color: #111111;
+            border-bottom: 1px solid #262626;
         }
 
         .project-shows-list {
-            gap: 8px;
-            padding: 10px 12px 76px;
+            gap: 0;
+            padding: 0 0 76px;
         }
 
         .project-sections {
             margin: 0;
             padding-right: 0;
-            gap: 12px;
+            gap: 0;
         }
 
         .section-card {
-            background-color: #0b0e14;
-            border: 1px solid #1f2735;
-            border-radius: 14px;
+            background-color: #000000;
+            border: none;
+            border-radius: 0;
             max-width: none;
         }
 
         .section-title {
             padding: 8px 14px;
+            font-family: var(--font-mono);
             font-size: 0.72rem;
-            font-weight: 800;
-            letter-spacing: 0.07em;
-            color: #94a3b8;
-            background: #06080c;
-            border-bottom: 1px solid #1b2230;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            color: #a3a3a3;
+            background: #111111;
+            border-top: 1px solid #262626;
+            border-bottom: 1px solid #262626;
+            opacity: 1;
         }
 
         .section-items > * {
-            min-height: 52px;
+            min-height: 54px;
             height: auto;
             box-sizing: border-box;
-            border-bottom: 1px solid #141a24;
+            border-bottom: 1px solid #222222;
+            content-visibility: auto;
+            contain-intrinsic-size: 54px;
         }
 
-        .section-items > *:last-child {
-            border-bottom: none;
+        .cue-num {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            align-self: stretch;
+            flex-shrink: 0;
+            border-right: 1px solid #222222;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            color: #a3a3a3;
+        }
+
+        .show-button-wrapper.active {
+            background-color: #140f04;
+            box-shadow: none;
+        }
+
+        .show-button-wrapper.active .cue-num {
+            background: #f5a623;
+            border-right-color: #f5a623;
+            color: #000000;
         }
 
         :global(.section-item-button),
         :global(.project-show-button) {
-            min-height: 52px !important;
+            min-height: 54px !important;
             height: auto !important;
-            padding: 0.75rem 0.95rem !important;
+            padding: 0.75rem 0.9rem !important;
             font-size: 0.96rem;
         }
 
         :global(.section-item-button) :global(svg),
         :global(.project-show-button) :global(svg) {
-            width: 1.35em;
-            height: 1.35em;
+            width: 1.3em;
+            height: 1.3em;
         }
 
         .section-item.info,
         .show-button-wrapper {
-            min-height: 52px;
+            min-height: 54px;
             font-size: 0.96rem;
         }
 
-        .show-button-wrapper > :global(:not(.live-chip)) {
+        .show-button-wrapper > :global(:not(.live-chip):not(.cue-num)) {
             flex: 1;
             width: 100%;
             min-width: 0;
@@ -728,7 +761,7 @@
         }
 
         .show-button-wrapper :global(button) {
-            padding: 0.75rem 0.95rem !important;
+            padding: 0.75rem 0.9rem !important;
             border: none !important;
             outline: none !important;
             background-color: transparent !important;
@@ -745,9 +778,11 @@
 
         :global(.floating-edit-input) {
             height: 44px;
-            background-color: #121721 !important;
-            border: 1.5px solid #2d3748 !important;
-            color: #f4f6fa !important;
+            border-radius: 8px !important;
+            background-color: #161616 !important;
+            border: 1px solid #5e5e5e !important;
+            color: #ffffff !important;
+            box-shadow: none !important;
         }
     }
 </style>

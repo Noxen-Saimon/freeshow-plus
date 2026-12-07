@@ -478,85 +478,104 @@
         border-radius: 4px;
     }
 
-    /* Mobile styles - True AMOLED Stage Console */
+    /* Mobile styles - Carbon AMOLED Library */
     @media screen and (max-width: 1000px) {
         .shows-container {
             background-color: #000000;
         }
 
         .search-row {
-            padding: 10px 12px 6px;
-            background: #000000;
+            padding: 10px 12px;
+            background: #111111;
+            border-bottom: 1px solid #262626;
         }
 
         .clear-search-btn {
-            right: 18px;
+            right: 16px;
+            width: 40px;
+            height: 40px;
+            background: #1c1c1c;
+        }
+
+        .clear-search-btn :global(svg) {
+            fill: #ffffff !important;
         }
 
         .input {
-            padding: 0.75rem 3rem 0.75rem 1rem;
-            min-height: 48px;
+            padding: 0.7rem 3.2rem 0.7rem 0.95rem;
+            min-height: 46px;
             font-size: 0.98rem;
-            background-color: #0b0e14;
-            border: 1px solid #263042;
-            border-radius: 12px;
+            background-color: #000000;
+            border: 1px solid #5e5e5e;
+            border-radius: 6px;
+            color: #ffffff;
         }
 
-        .input:focus {
-            outline: none;
-            border-color: #f59e0b;
-            box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.22);
+        .input::placeholder {
+            color: #a3a3a3;
+            opacity: 1;
+        }
+
+        .input:focus-visible {
+            outline: 2px solid #f5a623;
+            outline-offset: 0;
+            border-color: #f5a623;
         }
 
         .show-list {
-            gap: 6px;
-            padding: 6px 12px 96px;
+            gap: 0;
+            padding: 0 0 96px;
         }
 
         :global(.show-list) :global(button) {
-            padding: 0.7rem 0.95rem;
+            padding: 0.75rem 1rem;
             min-height: 52px;
             font-size: 0.96rem;
-            background-color: #0b0e14 !important;
-            border: 1px solid #1b2230 !important;
-            border-radius: 12px !important;
+            background-color: #000000 !important;
+            border: none !important;
+            border-bottom: 1px solid #222222 !important;
+            border-radius: 0 !important;
+            content-visibility: auto;
+            contain-intrinsic-size: 52px;
         }
 
         :global(.show-list) :global(button.active) {
-            border-color: #f59e0b !important;
-            background-color: rgba(245, 158, 11, 0.1) !important;
+            background-color: #140f04 !important;
+            box-shadow: inset 3px 0 0 #f5a623 !important;
         }
 
         :global(.show-list) :global(button) :global(svg) {
-            width: 1.4em;
-            height: 1.4em;
+            width: 1.3em;
+            height: 1.3em;
         }
 
         .check {
-            padding: 0.65rem 1rem;
+            padding: 0.7rem 1rem;
             font-size: 0.88rem;
-            background-color: #0b0e14;
-            border-top: 1px solid #1b2230;
+            background-color: #111111;
+            border-top: 1px solid #262626;
             border-radius: 0;
         }
 
         .floating-input-container {
-            bottom: 54px;
+            bottom: 56px;
             right: 14px;
             max-width: calc(100% - 28px);
         }
 
         :global(.floating-add-button) {
             height: 44px;
-            background: #f59e0b !important;
+            border-radius: 10px !important;
+            background: #f5a623 !important;
             border: none !important;
-            color: #0a0c10 !important;
+            color: #000000 !important;
             font-weight: 700 !important;
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+            box-shadow: none !important;
+            backdrop-filter: none !important;
         }
 
         :global(.floating-add-button) :global(svg) {
-            fill: #0a0c10 !important;
+            fill: #000000 !important;
         }
     }
 </style>

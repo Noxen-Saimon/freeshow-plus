@@ -6,25 +6,18 @@
 
     $: isViewingLiveShow = $activeTab === "show" && Boolean($activeShow?.id && $activeShow.id === $outShow?.id)
     $: visible = !$isCleared.all && $activeTab !== "slide" && !isViewingLiveShow
-    $: layout = $outShow ? GetLayout($outShow, $outLayout || $outShow?.settings?.activeLayout || "") : null
+
+    // Compute layout only while the mini-bar is actually mounted
+    $: layout = visible && $outShow ? GetLayout($outShow, $outLayout || $outShow?.settings?.activeLayout || "") : null
     $: totalSlides = layout ? layout.length : 0
     $: slideNum = $outSlide ?? -1
-    $: counterText = totalSlides > 0 && slideNum >= 0 ? `${slideNum + 1}/${totalSlides}` : ""
-    $: titleText = $outShow?.name || "Output Sedang Tayang"
+    $: counterText = totalSlides > 0 && slideNum >= 0 ? `${String(slideNum + 1).padStart(2, "0")}/${String(totalSlides).padStart(2, "0")}` : ""
+    $: titleText = $outShow?.name || "Output Aktif"
 
-    function openLive() {
-        _set("activeTab", "slide")
-    }
-
-    function prev() {
-        send("API:previous_slide")
-    }
-
-    function next() {
-        send("API:next_slide")
-    }
-
-    function clearAll() {
+    const openLive = () => _set("activeTab", "slide")
+    const prev = () => send("API:previous_slide")
+    const next = () => send("API:next_slide")
+    const clearAll = () => {
         send("API:clear_all")
         send("API:get_cleared")
     }
@@ -33,25 +26,22 @@
 {#if visible}
     <div class="live-bar" role="region" aria-label="Kontrol Live Cepat">
         <button type="button" class="live-info" on:click={openLive} title="Buka layar Live">
-            <span class="live-dot" aria-hidden="true"></span>
-            <div class="text-col">
-                <span class="live-title">{titleText}</span>
-                <span class="live-meta">
-                    LIVE{#if counterText}
-                        · <span class="tabular">{counterText}</span>{/if}
-                </span>
-            </div>
+            <span class="tally-chip">
+                <span>LIVE</span>
+                {#if counterText}<span>{counterText}</span>{/if}
+            </span>
+            <span class="live-title">{titleText}</span>
         </button>
 
         <div class="live-actions">
-            <button type="button" class="act-btn" on:click={prev} aria-label="Slide sebelumnya" title="Sebelumnya">
-                <Icon id="previous" size={1.35} white />
+            <button type="button" class="act-btn" on:click={prev} aria-label="Slide sebelumnya">
+                <Icon id="previous" size={1.3} white />
             </button>
-            <button type="button" class="act-btn primary" on:click={next} aria-label="Slide berikutnya" title="Berikutnya">
-                <Icon id="next" size={1.35} />
+            <button type="button" class="act-btn primary" on:click={next} aria-label="Slide berikutnya">
+                <Icon id="next" size={1.3} />
             </button>
-            <button type="button" class="act-btn danger" on:click={clearAll} aria-label="Clear semua output" title="Clear All">
-                <Icon id="clear" size={1.2} white />
+            <button type="button" class="act-btn danger" on:click={clearAll} aria-label="Clear semua output">
+                <Icon id="clear" size={1.15} white />
             </button>
         </div>
     </div>
@@ -63,70 +53,59 @@
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        padding: 7px 10px;
-        background: #0b0e14;
-        border-top: 1px solid #1f2735;
-        border-left: 3px solid #ef4444;
+        padding: 8px 10px;
+        background: #111111;
+        border-top: 1px solid #333333;
         flex-shrink: 0;
         z-index: 15;
     }
 
     .live-info {
         display: flex;
-        align-items: center;
-        gap: 10px;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 3px;
         min-width: 0;
         flex: 1;
-        padding: 4px 2px;
+        min-height: 44px;
+        justify-content: center;
+        padding: 2px 4px;
         background: transparent;
         border: none;
-        color: #f4f6fa;
+        color: #ffffff;
         text-align: left;
-        cursor: pointer;
         touch-action: manipulation;
     }
 
-    .live-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: #ef4444;
-        flex-shrink: 0;
-        box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.25);
-    }
-
-    .text-col {
-        display: flex;
-        flex-direction: column;
-        min-width: 0;
-        gap: 1px;
+    .tally-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.04em;
+        color: #ffffff;
+        background: #b91c1c;
+        padding: 1px 7px;
+        border-radius: 3px;
     }
 
     .live-title {
-        font-size: 0.88rem;
+        font-size: 0.9rem;
         font-weight: 700;
-        color: #f4f6fa;
+        color: #ffffff;
+        width: 100%;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
     }
 
-    .live-meta {
-        font-size: 0.72rem;
-        font-weight: 700;
-        letter-spacing: 0.04em;
-        color: #fca5a5;
-    }
-
-    .tabular {
-        font-variant-numeric: tabular-nums;
-        color: #cbd5e1;
-    }
-
     .live-actions {
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 8px;
         flex-shrink: 0;
     }
 
@@ -136,33 +115,33 @@
         justify-content: center;
         width: 44px;
         height: 44px;
-        border-radius: 10px;
-        border: 1px solid #263042;
-        background: #121721;
-        color: #f4f6fa;
-        cursor: pointer;
+        border-radius: 8px;
+        border: 1px solid #5e5e5e;
+        background: #161616;
+        color: #ffffff;
         touch-action: manipulation;
-        transition:
-            transform 90ms ease,
-            background-color 120ms ease;
     }
 
     .act-btn:active {
-        transform: scale(0.95);
+        transform: scale(0.96);
+    }
+
+    .act-btn :global(svg) {
+        fill: #ffffff !important;
     }
 
     .act-btn.primary {
-        background: #f59e0b;
-        border-color: #f59e0b;
-        color: #0a0c10;
+        background: #f5a623;
+        border-color: #f5a623;
+        color: #000000;
     }
 
     .act-btn.primary :global(svg) {
-        fill: #0a0c10 !important;
+        fill: #000000 !important;
     }
 
     .act-btn.danger {
-        background: #7f1d1d;
+        background: #991b1b;
         border-color: #b91c1c;
         color: #ffffff;
     }
